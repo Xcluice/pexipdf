@@ -180,6 +180,28 @@ document.getElementById('cam-snap-btn').addEventListener('click', () => {
 if old_cam_pattern.search(orig_js):
     orig_js = old_cam_pattern.sub(lambda _: fast_cam_js, orig_js, count=1)
 
+# 6. Harden generatePDF & getImageData (white canvas bg, OOM cap, clear error reporting)
+orig_js = orig_js.replace(
+    "const { jsPDF } = window.jspdf; let pdf = null;",
+    "if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('PDF library not loaded');\n    const { jsPDF } = window.jspdf; let pdf = null;"
+)
+orig_js = orig_js.replace(
+    "const maxDim = 1600;\n      if ((w > maxDim || h > maxDim) && document.getElementById('compress').checked) {",
+    "const maxDim = document.getElementById('compress').checked ? 1600 : 2400;\n      if (w > maxDim || h > maxDim) {"
+)
+orig_js = orig_js.replace(
+    "const c = document.createElement('canvas'); c.width = cw; c.height = ch; const ctx = c.getContext('2d');\n      ctx.translate(cw/2, ch/2); ctx.rotate(rad);",
+    "const c = document.createElement('canvas'); c.width = cw; c.height = ch; const ctx = c.getContext('2d');\n      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cw, ch);\n      ctx.translate(cw/2, ch/2); ctx.rotate(rad);"
+)
+orig_js = orig_js.replace(
+    "resolve({ data: c.toDataURL('image/jpeg', quality), width: cw, height: ch });",
+    "const outData = c.toDataURL('image/jpeg', quality); c.width = 0; c.height = 0; resolve({ data: outData, width: cw, height: ch });"
+)
+orig_js = orig_js.replace(
+    "} catch(err) { console.error(err); progLabel.textContent = '❌ Error'; showToast('Error generating PDF'); } finally { genBtn.disabled = false; }",
+    "} catch(err) { console.error(err); progLabel.textContent = '❌ Error'; const em = (err && err.message) ? String(err.message).slice(0, 60) : ''; showToast(em ? 'Error generating PDF: ' + em : 'Error generating PDF', 3200, 'error'); } finally { genBtn.disabled = false; }"
+)
+
 _SCRIPT_DIR = Path(__file__).resolve().parent
 ANDROID_BRIDGE_JS = (_SCRIPT_DIR / "android_bridge.js").read_text(encoding="utf-8")
 NEW_HEAD_AND_BODY = (
@@ -196,6 +218,18 @@ missing = sorted(orig_ids - present_ids)
 assert not missing, f"Missing DOM IDs: {missing}"
 
 SRC.write_text(final_html, encoding="utf-8")
+
+android_html = final_html
+for cdn_url, local_url in [
+    ("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js", "/vendor/lib/pdf.min.js"),
+    ("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js", "/vendor/lib/pdf.worker.min.js"),
+    ("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", "/vendor/lib/jspdf.umd.min.js"),
+    ("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", "/vendor/lib/jszip.min.js"),
+    ("https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js", "/vendor/lib/cropper.min.js"),
+    ("https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css", "/vendor/lib/cropper.min.css"),
+]:
+    android_html = android_html.replace(cdn_url, local_url)
+
 ASSETS_OUT.parent.mkdir(parents=True, exist_ok=True)
-ASSETS_OUT.write_text(final_html, encoding="utf-8")
-print(f"Restyled index.html ({len(final_html)} bytes) and verified all {len(orig_ids)} DOM IDs.")
+ASSETS_OUT.write_text(android_html, encoding="utf-8")
+print(f"Restyled index.html ({len(final_html)} bytes) & offline Android HTML ({len(android_html)} bytes); verified all {len(orig_ids)} DOM IDs.")

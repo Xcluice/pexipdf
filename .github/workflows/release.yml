@@ -45,6 +45,12 @@ jobs:
           python3 scripts/build_android_ui.py
           cp -r vendor/lib/* app/src/main/assets/vendor/lib/
           cp -r vendor/ffmpeg/* app/src/main/assets/vendor/ffmpeg/
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js -o app/src/main/assets/vendor/lib/jspdf.umd.min.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js -o app/src/main/assets/vendor/lib/pdf.min.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js -o app/src/main/assets/vendor/lib/pdf.worker.min.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js -o app/src/main/assets/vendor/lib/jszip.min.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js -o app/src/main/assets/vendor/lib/cropper.min.js
+          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css -o app/src/main/assets/vendor/lib/cropper.min.css
           if ! git diff --quiet index.html; then
             git config user.name "Xcluice"
             git config user.email "mohammadmominwani123@gmail.com"
@@ -77,11 +83,9 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           NOTES=$(cat << 'EOF'
-          - White (light) theme is now default; switch to OLED dark mode anytime in Settings
-          - Custom in-app toasts with status icons across all actions (replacing default Android popups)
-          - Smooth animated loading skeleton when opening PDFs instead of an "Opening PDF" toast
-          - Fixed password-protected (locked) PDFs and Go-to-Page modal not opening
-          - Removed "Browse from Storage" card, restored full top bar height with clean status bar blending, and trimmed unneeded app files
+          - Fixed "Error generating PDF" by bundling jsPDF, PDF.js, JSZip, and Cropper.js directly inside the Android APK for true 100% offline reliability
+          - Hardened image-to-PDF rendering (white background fill for transparent PNGs, safe canvas memory limits, and detailed error messages)
+          - White default theme, custom in-app toasts, animated PDF loading skeleton, locked PDF fix, and smooth 60fps PDF scrolling
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
