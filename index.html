@@ -1796,6 +1796,7 @@ async function generatePDF() {
 
   genBtn.disabled = true; result.style.display = 'none'; progressWrap.style.display = 'block'; progBar.style.width = '0%'; progLabel.textContent = 'Initialising…';
   try {
+    if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('PDF library not loaded');
     const { jsPDF } = window.jspdf; let pdf = null;
     const nup = currentNup; const pass = document.getElementById('pdf-password').value;
     const showNums = document.getElementById('page-numbers').checked;
@@ -1857,7 +1858,7 @@ async function generatePDF() {
     document.getElementById('res-name').textContent = fileName; document.getElementById('res-size').textContent = `${sizeMB} · ${pdf.getNumberOfPages()} page(s)` + (nup > 1 ? ` · ${nup}-up` : '') + (pass ? ' · 🔒 locked' : '');
     const dlBtn = document.getElementById('dl-btn'); dlBtn.href = url; dlBtn.download = fileName;
     result.style.display = 'flex'; progLabel.textContent = '✅ Done!'; showToast('🎉 PDF ready!'); burstConfetti(); saveSettings();
-  } catch(err) { console.error(err); progLabel.textContent = '❌ Error'; showToast('Error generating PDF'); } finally { genBtn.disabled = false; }
+  } catch(err) { console.error(err); progLabel.textContent = '❌ Error'; const em = (err && err.message) ? String(err.message).slice(0, 60) : ''; showToast(em ? 'Error generating PDF: ' + em : 'Error generating PDF', 3200, 'error'); } finally { genBtn.disabled = false; }
 }
 
 function getImageData(url, quality, rotation, filterMode) {
@@ -1866,8 +1867,8 @@ function getImageData(url, quality, rotation, filterMode) {
     img.onload = () => {
       let w = img.naturalWidth, h = img.naturalHeight;
 
-      const maxDim = 1600;
-      if ((w > maxDim || h > maxDim) && document.getElementById('compress').checked) {
+      const maxDim = document.getElementById('compress').checked ? 1600 : 2400;
+      if (w > maxDim || h > maxDim) {
         const scale = Math.min(maxDim / w, maxDim / h);
         w = Math.round(w * scale);
         h = Math.round(h * scale);
@@ -1876,6 +1877,7 @@ function getImageData(url, quality, rotation, filterMode) {
       const rad = rotation * Math.PI / 180; const rotated = rotation === 90 || rotation === 270;
       const cw = rotated ? h : w; const ch = rotated ? w : h;
       const c = document.createElement('canvas'); c.width = cw; c.height = ch; const ctx = c.getContext('2d');
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cw, ch);
       ctx.translate(cw/2, ch/2); ctx.rotate(rad);
 
       ctx.drawImage(img, -w/2, -h/2, w, h);
@@ -1891,7 +1893,7 @@ function getImageData(url, quality, rotation, filterMode) {
         }
         ctx.putImageData(id, 0, 0);
       }
-      resolve({ data: c.toDataURL('image/jpeg', quality), width: cw, height: ch });
+      const outData = c.toDataURL('image/jpeg', quality); c.width = 0; c.height = 0; resolve({ data: outData, width: cw, height: ch });
     };
     img.onerror = reject; img.src = url;
   });
