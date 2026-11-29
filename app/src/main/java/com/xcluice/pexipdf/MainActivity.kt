@@ -610,7 +610,16 @@ class MainActivity : ComponentActivity() {
                     view: WebView,
                     request: WebResourceRequest
                 ): WebResourceResponse? {
-                    return assetLoader.shouldInterceptRequest(request.url)
+                    val resp = assetLoader.shouldInterceptRequest(request.url) ?: return null
+                    // Cross-origin isolation => SharedArrayBuffer for the ffmpeg.wasm video tools, fully offline.
+                    val headers = HashMap<String, String>(resp.responseHeaders ?: emptyMap())
+                    headers["Cross-Origin-Opener-Policy"] = "same-origin"
+                    headers["Cross-Origin-Embedder-Policy"] = "require-corp"
+                    headers["Cross-Origin-Resource-Policy"] = "same-origin"
+                    headers["Cache-Control"] = "max-age=86400"
+                    resp.responseHeaders = headers
+                    if (request.url.path?.endsWith(".wasm") == true) resp.mimeType = "application/wasm"
+                    return resp
                 }
 
                 override fun shouldOverrideUrlLoading(

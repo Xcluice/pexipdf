@@ -603,6 +603,7 @@
     PV.thumbsBuilt = true;
     pvThumbs.innerHTML = '';
     const cap = Math.min(PV.numPages, 60);
+    const jobs = [];
     for (let i = 1; i <= cap; i++) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -611,16 +612,21 @@
       btn.innerHTML = `<canvas></canvas><span>${i}</span>`;
       btn.addEventListener('click', () => pvJumpTo(i));
       pvThumbs.appendChild(btn);
-      (async (pNum, c) => {
-        try {
-          const page = await PV.doc.getPage(pNum);
-          const vp0 = page.getViewport({ scale: 1 });
-          const sc = 72 / vp0.width;
-          const vp = page.getViewport({ scale: sc });
-          c.width = vp.width; c.height = vp.height;
-          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-        } catch (_) {}
-      })(i, btn.querySelector('canvas'));
+      jobs.push([i, btn.querySelector('canvas')]);
+    }
+    // Render thumbnails one at a time with idle gaps so scrolling/typing never stalls
+    const doc = PV.doc;
+    for (const [pNum, c] of jobs) {
+      if (PV.doc !== doc) return;
+      try {
+        const page = await doc.getPage(pNum);
+        const vp0 = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: 72 / vp0.width });
+        c.width = vp.width; c.height = vp.height;
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        page.cleanup();
+      } catch (_) {}
+      await new Promise(r => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 250 }) : setTimeout(r, 40)));
     }
   }
 

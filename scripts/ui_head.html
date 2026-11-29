@@ -12,11 +12,15 @@
 <meta name="mobile-web-app-capable" content="yes">
 <script>if(window.PexiBridge)document.documentElement.classList.add("is-android-app");</script>
 
-<link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css" rel="stylesheet" crossorigin="anonymous">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet" crossorigin="anonymous">
 
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 400; font-style: normal; font-display: swap; src: url('/vendor/fonts/inter-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-weight: 500; font-style: normal; font-display: swap; src: url('/vendor/fonts/inter-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-weight: 600; font-style: normal; font-display: swap; src: url('/vendor/fonts/inter-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Inter'; font-weight: 700; font-style: normal; font-display: swap; src: url('/vendor/fonts/inter-latin-700-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fraunces'; font-weight: 500; font-style: normal; font-display: swap; src: url('/vendor/fonts/fraunces-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Fraunces'; font-weight: 600; font-style: normal; font-display: swap; src: url('/vendor/fonts/fraunces-latin-600-normal.woff2') format('woff2'); }
+</style>
 <style>
   /* PexiPDF by Xcluice · Telegram-Style Spring Motion + Floating Glass Bottom Bar + Pro PDF Viewer */
   :root {
@@ -138,8 +142,8 @@
   .section-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: -6px; padding: 2px 2px 0; }
   .section-label { font-size: 11.5px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--muted); }
   .offline-pill { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 600; color: var(--muted); background: var(--surface); border: 1px solid var(--border); padding: 3px 9px; border-radius: 999px; }
-  .offline-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: dotPulse 2.4s ease-out infinite; }
-  @keyframes dotPulse { 0% { box-shadow: 0 0 0 0 rgba(77, 184, 135, 0.55); } 75%, 100% { box-shadow: 0 0 0 6px rgba(77, 184, 135, 0); } }
+  .offline-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: dotPulse 2.4s ease-in-out infinite; will-change: opacity; }
+  @keyframes dotPulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 
   #dropzone.hero-card { position: relative; overflow: hidden; background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink); border-radius: 26px; padding: 22px 20px 20px; min-height: 154px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; cursor: pointer; box-shadow: var(--shadow-md); transition: transform .22s var(--spring); }
   #dropzone.hero-card:active, #dropzone.hero-card.hover { transform: scale(0.975); }
@@ -164,7 +168,7 @@
   .tool-camera { --c1: #2E8B62; } .tool-text { --c1: #C98A2B; } .tool-pdfc { --c1: #C81E1E; } .tool-vidc { --c1: #5B76F5; }
 
   .marquee { width: 100%; overflow: hidden; padding: 2px 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-  .marquee .track { display: flex; gap: 8px; width: max-content; animation: marq 34s linear infinite; }
+  .marquee .track { display: flex; gap: 8px; width: max-content; will-change: transform; animation: marq 34s linear infinite; }
   .chip { white-space: nowrap; font-size: 11px; font-weight: 500; padding: 6px 12px 6px 22px; border-radius: 999px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); position: relative; }
   .chip::before { content: ''; position: absolute; left: 9px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--accent); }
   .chip:nth-child(3n+2)::before { background: var(--green); } .chip:nth-child(3n+3)::before { background: var(--amber); }
@@ -542,9 +546,4 @@
 </style>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
-<script src="/vendor/ffmpeg/ffmpeg.min.js"></script>
 </head>

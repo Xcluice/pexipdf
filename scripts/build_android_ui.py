@@ -30,13 +30,6 @@ orig_js = orig_js.replace(
     "if (localStorage.getItem('pexipdf_theme') === 'dark') setTheme(true); else setTheme(false);"
 )
 
-# 2. FFmpeg corePath fallback for Android WebView (keeps APK ~1 MB)
-if "https://pexipdf.vercel.app" not in orig_js:
-    orig_js = orig_js.replace(
-        "corePath: location.origin + '/vendor/ffmpeg-core/ffmpeg-core.js',",
-        "corePath: (window.PexiBridge ? 'https://pexipdf.vercel.app' : location.origin) + '/vendor/ffmpeg-core/ffmpeg-core.js',"
-    )
-
 # 3. Fix Pages workspace flex layout & sync page count
 if "window.__pexiSyncPages" not in orig_js:
     orig_js = orig_js.replace(
@@ -182,10 +175,6 @@ if old_cam_pattern.search(orig_js):
 
 # 6. Harden generatePDF & getImageData (white canvas bg, OOM cap, clear error reporting)
 orig_js = orig_js.replace(
-    "const { jsPDF } = window.jspdf; let pdf = null;",
-    "if (!window.jspdf || !window.jspdf.jsPDF) throw new Error('PDF library not loaded');\n    const { jsPDF } = window.jspdf; let pdf = null;"
-)
-orig_js = orig_js.replace(
     "const maxDim = 1600;\n      if ((w > maxDim || h > maxDim) && document.getElementById('compress').checked) {",
     "const maxDim = document.getElementById('compress').checked ? 1600 : 2400;\n      if (w > maxDim || h > maxDim) {"
 )
@@ -201,6 +190,47 @@ orig_js = orig_js.replace(
     "} catch(err) { console.error(err); progLabel.textContent = '❌ Error'; showToast('Error generating PDF'); } finally { genBtn.disabled = false; }",
     "} catch(err) { console.error(err); progLabel.textContent = '❌ Error'; const em = (err && err.message) ? String(err.message).slice(0, 60) : ''; showToast(em ? 'Error generating PDF: ' + em : 'Error generating PDF', 3200, 'error'); } finally { genBtn.disabled = false; }"
 )
+
+
+# 7. Offline-first + fast start: heavy libs are loaded on demand from the bundled /vendor folder
+def patch(old, new):
+    global orig_js
+    if new in orig_js:
+        return
+    assert old in orig_js, "patch anchor missing: " + old[:60]
+    orig_js = orig_js.replace(old, new)
+
+JSPDF = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
+JSZIP = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"
+CROP_JS = "https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js"
+CROP_CSS = "https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css"
+
+patch("const loadScript = src =>", "const loadCss = href => new Promise(res => { if (document.querySelector('link[href=\"' + href + '\"]')) return res(); const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = () => res(); document.head.appendChild(l); });\n"
+      "const ensureLib = async (test, src) => { if (!test()) await loadScript(src); };\n"
+      "const loadScript = src =>")
+# jsPDF is loaded on demand at every use site (strip any earlier guard/loader first so re-runs stay idempotent)
+orig_js = re.sub(r"(?:if \(!window\.jspdf \|\| !window\.jspdf\.jsPDF\) throw new Error\('PDF library not loaded'\);\n\s*)+", '', orig_js)
+orig_js = re.sub(r"await ensureLib\(\(\) => window\.jspdf && window\.jspdf\.jsPDF, '[^']*'\);\s*", '', orig_js)
+orig_js = orig_js.replace("const { jsPDF } = window.jspdf;", "await ensureLib(() => window.jspdf && window.jspdf.jsPDF, '" + JSPDF + "'); const { jsPDF } = window.jspdf;")
+
+patch("function openCropModal(idx) {\n  cropTargetIdx = idx; cropImage.src = images[idx].url; cropModal.style.display = 'flex';\n  if(cropper) cropper.destroy();\n  cropper = new Cropper(",
+      "async function openCropModal(idx) {\n  cropTargetIdx = idx; cropImage.src = images[idx].url; cropModal.style.display = 'flex';\n  if(cropper) cropper.destroy();\n  await loadCss('" + CROP_CSS + "'); await ensureLib(() => window.Cropper, '" + CROP_JS + "');\n  cropper = new Cropper(")
+if "ensureLib(() => window.JSZip" not in orig_js:
+    orig_js = orig_js.replace("new JSZip()", "new (await (async () => { await ensureLib(() => window.JSZip, '" + JSZIP + "'); return window.JSZip; })())()")
+
+patch("    const { data: { text } } = await Tesseract.recognize(images[idx].url, 'eng');",
+      "    await ensureLib(() => window.Tesseract, window.PexiBridge ? '/vendor/ocr/tesseract.min.js' : 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.4/tesseract.min.js');\n"
+      "    const ocrOpts = window.PexiBridge ? { workerPath: location.origin + '/vendor/ocr/worker.min.js', corePath: location.origin + '/vendor/ocr', langPath: location.origin + '/vendor/ocr/lang', gzip: true } : {};\n"
+      "    const { data: { text } } = await Tesseract.recognize(images[idx].url, 'eng', ocrOpts);")
+
+patch("  if (!window.FFmpeg) throw new Error('FFmpeg engine failed to load');",
+      "  await ensureLib(() => window.FFmpeg, '/vendor/ffmpeg/ffmpeg.min.js');\n  if (!window.FFmpeg) throw new Error('FFmpeg engine failed to load');")
+orig_js = orig_js.replace("(window.PexiBridge ? 'https://pexipdf.vercel.app' : location.origin)", "location.origin")
+patch("corePath: location.origin + '/vendor/ffmpeg-core/ffmpeg-core.js',", "corePath: location.origin + '/vendor/ffmpeg-core/ffmpeg-core.js', /* local */")
+orig_js = orig_js.replace("Downloading compression engine (first time only)…", "Starting compression engine…")
+
+# note export: fonts are already bundled in the page
+orig_js = re.sub(r"const fonts = /Inter\|Fraunces/\.test\(fam\) \? '<link[^\n]*?>' : '';", "const fonts = '';", orig_js)
 
 _SCRIPT_DIR = Path(__file__).resolve().parent
 ANDROID_BRIDGE_JS = (_SCRIPT_DIR / "android_bridge.js").read_text(encoding="utf-8")
