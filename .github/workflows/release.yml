@@ -38,30 +38,6 @@ jobs:
           fi
           echo "name=$V" >> "$GITHUB_OUTPUT"
           echo "tag=v$V" >> "$GITHUB_OUTPUT"
-      - name: Restyle UI and bundle Android assets
-        run: |
-          rm -rf app/src/main/assets
-          mkdir -p app/src/main/assets/vendor/lib app/src/main/assets/vendor/ffmpeg
-          python3 scripts/build_android_ui.py
-          cp -r vendor/lib/* app/src/main/assets/vendor/lib/
-          cp -r vendor/ffmpeg/* app/src/main/assets/vendor/ffmpeg/
-          mkdir -p app/src/main/assets/vendor/ffmpeg-core
-          cp -r vendor/ffmpeg-core/* app/src/main/assets/vendor/ffmpeg-core/
-          bash scripts/fetch_offline_assets.sh app/src/main/assets
-          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js -o app/src/main/assets/vendor/lib/jspdf.umd.min.js
-          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js -o app/src/main/assets/vendor/lib/pdf.min.js
-          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js -o app/src/main/assets/vendor/lib/pdf.worker.min.js
-          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js -o app/src/main/assets/vendor/lib/jszip.min.js
-          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.js -o app/src/main/assets/vendor/lib/cropper.min.js
-          curl -fsSL https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.6.1/cropper.min.css -o app/src/main/assets/vendor/lib/cropper.min.css
-          if ! git diff --quiet index.html; then
-            git config user.name "Xcluice"
-            git config user.email "xcluice@gmail.com"
-            git add index.html
-            git commit -m "Sync Telegram-style floating bottom bar and spring animations to index.html [skip ci]"
-            git push origin HEAD:main
-          fi
-          ls -lh app/src/main/assets
       - name: Build signed release APK
         run: |
           set +e
@@ -72,6 +48,20 @@ jobs:
             tail -n 40 build.log
           fi
           exit $code
+      - name: Publish build log to ci-log branch
+        if: failure()
+        run: |
+          mkdir -p /tmp/cilog
+          cp build.log /tmp/cilog/build.log 2>/dev/null || echo "no build.log" > /tmp/cilog/build.log
+          grep -nE "^e: |error:|What went wrong|Could not|Execution failed|Unresolved|Missing class" -A3 build.log | head -150 > /tmp/cilog/errors.txt || true
+          git config user.name "Xcluice"
+          git config user.email "xcluice@gmail.com"
+          git checkout -q --orphan ci-log
+          git rm -rf -q . || true
+          cp /tmp/cilog/* .
+          git add build.log errors.txt
+          git commit -q -m "CI build log for run ${{ github.run_number }}"
+          git push -f origin ci-log
       - name: Name and inspect APK
         run: |
           cp app/build/outputs/apk/release/app-release.apk "PexiPDF-${{ steps.v.outputs.name }}.apk"
@@ -86,9 +76,10 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           NOTES=$(cat << 'EOF'
-          - Works 100% offline: OCR engine and English language data, fonts, video compression engine (ffmpeg), cropper, PDF/ZIP libraries are all bundled in the app
-          - Much faster and smoother: removed the always-running animation that kept the CPU busy, heavy libraries now load only when a tool is used, PDF page thumbnails render one at a time, and the app opens about 40 percent faster
-          - Video compression now runs locally (cross-origin isolation enabled in the app WebView)
+          - Fully native app: no HTML, no WebView. Written in Kotlin and Jetpack Compose
+          - Camera uses the real camera pipeline (CameraX) with full-resolution photos and tap-to-focus
+          - Native PDF reader, PDF creator, compressor, merger, page extractor, OCR (ML Kit) and hardware video compression (Media3)
+          - 100% offline
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
