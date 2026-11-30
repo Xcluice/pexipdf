@@ -1,7 +1,7 @@
 package com.xcluice.pexipdf
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,7 +51,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -67,6 +70,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -75,14 +79,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import kotlinx.coroutines.delay
+import kotlin.math.hypot
 
-/** Crisp press feedback without bouncy overshoot or ripple highlight. */
-fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier = composed {
+/** Crisp index.html-matched press scale (cubic-bezier(0.2, 0, 0, 1)), no ripple. */
+fun Modifier.tap(
+    enabled: Boolean = true,
+    pressedScale: Float = 0.95f,
+    durationMs: Int = 120,
+    onClick: () -> Unit
+): Modifier = composed {
     val src = remember { MutableInteractionSource() }
     val pressed by src.collectIsPressedAsState()
     val s by animateFloatAsState(
-        targetValue = if (pressed) 0.965f else 1f,
-        animationSpec = tween(durationMillis = 110, easing = FastOutSlowInEasing),
+        targetValue = if (pressed) pressedScale else 1f,
+        animationSpec = tween(durationMillis = durationMs, easing = PexiEase),
         label = "press"
     )
     this
@@ -90,9 +100,55 @@ fun Modifier.tap(enabled: Boolean = true, onClick: () -> Unit): Modifier = compo
         .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick)
 }
 
+/** Subtle #aurora dotted grid backdrop with radial fade from top center. */
+@Composable
+fun AuroraDotBackground(modifier: Modifier = Modifier) {
+    val dotColor = Px.c.border
+    Canvas(modifier.fillMaxSize()) {
+        val step = 26.dp.toPx()
+        val r = 1.1.dp.toPx()
+        val cx = size.width * 0.5f
+        val maxDist = size.height * 0.72f
+        if (maxDist <= 0f) return@Canvas
+        var y = step * 0.5f
+        while (y < maxDist) {
+            var x = step * 0.5f
+            while (x < size.width) {
+                val d = hypot((x - cx) * 0.75f, y)
+                val fade = (1f - (d / maxDist)).coerceIn(0f, 1f)
+                if (fade > 0.02f) {
+                    drawCircle(
+                        color = dotColor.copy(alpha = 0.44f * fade),
+                        radius = r,
+                        center = Offset(x, y)
+                    )
+                }
+                x += step
+            }
+            y += step
+        }
+    }
+}
+
+private val TAGLINES = listOf(
+    "Images & PDFs to PDF",
+    "Scan · Merge · Compress",
+    "Extract, split, convert",
+    "Native. Crisp. Instant.",
+    "Private. Offline. Free."
+)
+
 @Composable
 fun PexiTopBar(st: AppState, dark: Boolean) {
     val c = Px.c
+    var tagIdx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(2800)
+            tagIdx = (tagIdx + 1) % TAGLINES.size
+        }
+    }
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -109,9 +165,15 @@ fun PexiTopBar(st: AppState, dark: Boolean) {
             Box(
                 Modifier
                     .size(36.dp)
+                    .shadow(
+                        elevation = 6.dp,
+                        shape = RoundedCornerShape(11.dp),
+                        ambientColor = Color(0x47C81E1E),
+                        spotColor = Color(0x47C81E1E)
+                    )
                     .clip(RoundedCornerShape(11.dp))
-                    .background(c.accent)
-                    .tap { st.tab = 0 },
+                    .background(Color(0xFFC81E1E))
+                    .tap(pressedScale = 0.92f) { st.tab = 0 },
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -121,50 +183,68 @@ fun PexiTopBar(st: AppState, dark: Boolean) {
                     modifier = Modifier.size(20.dp)
                 )
             }
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     Text(
                         text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = c.text, fontWeight = FontWeight.ExtraBold)) { append("Pexi") }
-                            withStyle(SpanStyle(color = c.accent, fontWeight = FontWeight.ExtraBold)) { append("PDF") }
+                            withStyle(SpanStyle(color = c.text, fontWeight = FontWeight.SemiBold)) { append("Pexi") }
+                            withStyle(SpanStyle(color = c.accent, fontWeight = FontWeight.SemiBold)) { append("PDF") }
                         },
-                        fontSize = 18.sp,
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 20.sp,
+                        letterSpacing = (-0.4).sp,
                         maxLines = 1
                     )
                     Text(
                         text = "by Xcluice",
                         color = c.muted,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(bottom = 1.dp)
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(bottom = 2.dp)
                     )
                 }
-                Text(
-                    text = "Offline PDF Studio",
-                    color = c.muted,
-                    fontSize = 11.sp,
-                    maxLines = 1
-                )
+                AnimatedContent(
+                    targetState = TAGLINES[tagIdx],
+                    transitionSpec = {
+                        (slideInVertically(tween(420, easing = PexiEase)) { 14 } + fadeIn(tween(420, easing = PexiEase))) togetherWith
+                            fadeOut(tween(150))
+                    },
+                    label = "tagline"
+                ) { line ->
+                    Text(
+                        text = line,
+                        color = c.muted,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (st.pages.isNotEmpty()) {
-                    Box(
+                    Row(
                         Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(c.accent.copy(alpha = 0.13f))
-                            .border(1.dp, c.accent.copy(alpha = 0.25f), RoundedCornerShape(99.dp))
-                            .tap { st.tab = 0 }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .height(32.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(c.accentSoft)
+                            .tap(pressedScale = 0.94f) { st.tab = 0 }
+                            .padding(horizontal = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
+                        Box(Modifier.size(6.dp).clip(CircleShape).background(c.accent))
                         Text(
-                            "${st.pages.size}p",
+                            "${st.pages.size} page${if (st.pages.size == 1) "" else "s"}",
                             color = c.accent,
                             fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -172,13 +252,13 @@ fun PexiTopBar(st: AppState, dark: Boolean) {
                     icon = if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                     onClick = { st.setTheme(if (dark) 1 else 2) },
                     size = 36.dp,
-                    bg = c.surface2
+                    bg = c.surface
                 )
                 IconTap(
                     icon = Icons.Outlined.Info,
                     onClick = { st.showAbout = true },
                     size = 36.dp,
-                    bg = c.surface2
+                    bg = c.surface
                 )
             }
         }
@@ -198,12 +278,21 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 .padding(22.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(c.surface2)
+                    .border(1.dp, c.border, RoundedCornerShape(18.dp))
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
                 Box(
                     Modifier
                         .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(c.accent),
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(Color(0xFFC81E1E)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Outlined.PictureAsPdf, null, tint = Color.White, modifier = Modifier.size(24.dp))
@@ -211,17 +300,26 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 Column {
                     Text(
                         text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = c.text, fontWeight = FontWeight.ExtraBold)) { append("Pexi") }
-                            withStyle(SpanStyle(color = c.accent, fontWeight = FontWeight.ExtraBold)) { append("PDF") }
+                            withStyle(SpanStyle(color = c.text, fontWeight = FontWeight.SemiBold)) { append("Pexi") }
+                            withStyle(SpanStyle(color = c.accent, fontWeight = FontWeight.SemiBold)) { append("PDF") }
                         },
-                        fontSize = 19.sp
+                        fontFamily = FontFamily.Serif,
+                        fontSize = 20.sp
                     )
-                    Text(
-                        "v${BuildConfig.VERSION_NAME} · by Xcluice",
-                        color = c.muted,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+                    Box(
+                        Modifier
+                            .padding(top = 4.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(c.accentSoft)
+                            .padding(horizontal = 9.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            "v${BuildConfig.VERSION_NAME} · by Xcluice",
+                            color = c.accent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
             Text(
@@ -230,25 +328,8 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 fontSize = 13.sp,
                 lineHeight = 18.sp
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MiniTag("100% Offline", c.green)
-                MiniTag("Native Compose", c.accent)
-                MiniTag("Zero Cloud", c.indigo)
-            }
             PxButton("Close", onDismiss, Modifier.fillMaxWidth(), primary = true)
         }
-    }
-}
-
-@Composable
-private fun MiniTag(label: String, tint: Color) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(99.dp))
-            .background(tint.copy(alpha = 0.12f))
-            .padding(horizontal = 9.dp, vertical = 4.dp)
-    ) {
-        Text(label, color = tint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -279,7 +360,7 @@ fun PxButton(
             .clip(RoundedCornerShape(16.dp))
             .background(bg)
             .then(if (primary || accent) Modifier else Modifier.border(1.dp, c.border, RoundedCornerShape(16.dp)))
-            .tap(enabled, onClick)
+            .tap(enabled = enabled, pressedScale = 0.97f, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -304,16 +385,16 @@ fun PxChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val c = Px.c
     Box(
         Modifier
-            .clip(RoundedCornerShape(99.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(if (selected) c.ink else c.surface)
-            .border(1.dp, if (selected) c.ink else c.border, RoundedCornerShape(99.dp))
-            .tap(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .border(1.dp, if (selected) c.ink else c.border, RoundedCornerShape(999.dp))
+            .tap(pressedScale = 0.94f, onClick = onClick)
+            .padding(horizontal = 13.dp, vertical = 7.dp)
     ) {
         Text(
             text,
             color = if (selected) c.onInk else c.text,
-            fontSize = 12.5.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold
         )
     }
@@ -335,7 +416,7 @@ fun IconTap(
     icon: ImageVector,
     onClick: () -> Unit,
     tint: Color = Px.c.text,
-    size: Dp = 40.dp,
+    size: Dp = 36.dp,
     bg: Color = Px.c.surface
 ) {
     Box(
@@ -344,17 +425,17 @@ fun IconTap(
             .clip(CircleShape)
             .background(bg)
             .border(1.dp, Px.c.border, CircleShape)
-            .tap(onClick = onClick),
+            .tap(pressedScale = 0.92f, durationMs = 120, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.5f))
+        Icon(icon, null, tint = tint, modifier = Modifier.size(size * 0.48f))
     }
 }
 
 @Composable
 fun ScreenTitle(title: String, sub: String? = null) {
-    Column(Modifier.padding(top = 4.dp, bottom = 2.dp)) {
-        Text(title, color = Px.c.text, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+    Column(Modifier.padding(top = 2.dp, bottom = 2.dp)) {
+        Text(title, color = Px.c.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         if (sub != null) Text(sub, color = Px.c.muted, fontSize = 12.5.sp, modifier = Modifier.padding(top = 2.dp))
     }
 }
@@ -373,18 +454,23 @@ fun ToastHost(st: AppState) {
         Modifier
             .fillMaxSize()
             .navigationBarsPadding()
-            .padding(bottom = 92.dp),
+            .padding(bottom = 86.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         AnimatedVisibility(
             visible = msg != null,
-            enter = slideInVertically(tween(200, easing = FastOutSlowInEasing)) { it / 2 } + fadeIn(tween(180)),
-            exit = slideOutVertically(tween(160, easing = FastOutSlowInEasing)) { it / 3 } + fadeOut(tween(140))
+            enter = slideInVertically(tween(200, easing = PexiEase)) { it / 2 } + fadeIn(tween(180, easing = PexiEase)),
+            exit = slideOutVertically(tween(160, easing = PexiEase)) { it / 3 } + fadeOut(tween(140))
         ) {
             val c = Px.c
-            val badgeTint = when (type) {
-                ToastType.SUCCESS -> c.green
-                ToastType.ERROR -> c.accent
+            val badgeBg = when (type) {
+                ToastType.SUCCESS -> Color(0x3825855A)
+                ToastType.ERROR -> Color(0x38C81E1E)
+                ToastType.INFO -> c.onInk.copy(alpha = 0.14f)
+            }
+            val badgeFg = when (type) {
+                ToastType.SUCCESS -> Color(0xFF4DB887)
+                ToastType.ERROR -> Color(0xFFF06A6E)
                 ToastType.INFO -> c.onInk
             }
             val icon = when (type) {
@@ -395,22 +481,19 @@ fun ToastHost(st: AppState) {
             Row(
                 Modifier
                     .padding(horizontal = 24.dp)
-                    .shadow(8.dp, RoundedCornerShape(99.dp))
-                    .clip(RoundedCornerShape(99.dp))
+                    .shadow(10.dp, RoundedCornerShape(999.dp))
+                    .clip(RoundedCornerShape(999.dp))
                     .background(c.ink)
-                    .border(1.dp, c.onInk.copy(alpha = 0.12f), RoundedCornerShape(99.dp))
-                    .padding(start = 10.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
+                    .border(1.dp, c.onInk.copy(alpha = 0.10f), RoundedCornerShape(999.dp))
+                    .padding(start = 9.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
                 Box(
-                    Modifier
-                        .size(22.dp)
-                        .clip(CircleShape)
-                        .background(badgeTint.copy(alpha = 0.22f)),
+                    Modifier.size(22.dp).clip(CircleShape).background(badgeBg),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(icon, null, tint = badgeTint, modifier = Modifier.size(14.dp))
+                    Icon(icon, null, tint = badgeFg, modifier = Modifier.size(13.dp))
                 }
                 Text(
                     msg ?: "",
@@ -425,17 +508,17 @@ fun ToastHost(st: AppState) {
     }
 }
 
-/** Animated shimmer loading skeleton shown while a PDF opens in the native reader. */
+/** Animated shimmer PDF page skeleton shown while opening a PDF in the native reader. */
 @Composable
 fun PdfLoadingSkeleton(night: Boolean) {
     val base = if (night) Color(0xFF1A1A1F) else Color(0xFFE3E3E7)
     val hi = if (night) Color(0xFF2B2B33) else Color(0xFFF6F6F8)
-    val cardBg = if (night) Color(0xFF131317) else Color(0xFFFFFFFF)
+    val cardBg = if (night) Color(0xFF141417) else Color(0xFFFFFFFF)
     val transition = rememberInfiniteTransition(label = "pdf_skel")
     val shift by transition.animateFloat(
         initialValue = -300f,
         targetValue = 900f,
-        animationSpec = infiniteRepeatable(tween(1150, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
         label = "shimmer"
     )
     val brush = Brush.linearGradient(
@@ -447,16 +530,15 @@ fun PdfLoadingSkeleton(night: Boolean) {
     Column(
         Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .padding(top = 74.dp, start = 14.dp, end = 14.dp, bottom = 24.dp),
+            .padding(top = 12.dp, start = 14.dp, end = 14.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         repeat(2) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .aspectRatio(0.75f)
-                    .clip(RoundedCornerShape(14.dp))
+                    .aspectRatio(0.74f)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(cardBg)
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -494,10 +576,10 @@ fun BusyOverlay(st: AppState) {
                 infiniteRepeatable(tween(1100, easing = LinearEasing), RepeatMode.Restart),
                 label = "rot"
             )
-            val prog by animateFloatAsState(st.busyProgress, tween(220), label = "prog")
+            val prog by animateFloatAsState(st.busyProgress, tween(200, easing = PexiEase), label = "prog")
             val track = c.border
             val accent = c.accent
-            Canvas(Modifier.size(68.dp)) {
+            Canvas(Modifier.size(66.dp)) {
                 val stroke = Stroke(6.dp.toPx(), cap = StrokeCap.Round)
                 val inset = 6.dp.toPx()
                 val s = Size(size.width - inset * 2, size.height - inset * 2)
@@ -567,7 +649,7 @@ fun ResultDialog(st: AppState, out: OutFile, onOpen: (() -> Unit)?, onDismiss: (
                 )
             }
             if (onOpen != null) {
-                PxButton("Open in Viewer", onOpen, Modifier.fillMaxWidth(), Icons.Outlined.PictureAsPdf, primary = false)
+                PxButton("Read", onOpen, Modifier.fillMaxWidth(), Icons.Outlined.PictureAsPdf, primary = false)
             }
             PxButton("Done", onDismiss, Modifier.fillMaxWidth(), primary = false)
         }
@@ -582,7 +664,7 @@ fun SectionLabel(text: String) {
         fontSize = 11.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 1.1.sp,
-        modifier = Modifier.padding(start = 2.dp, top = 4.dp)
+        modifier = Modifier.padding(start = 2.dp)
     )
 }
 

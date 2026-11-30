@@ -76,11 +76,11 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           NOTES=$(cat << 'EOF'
-          - Restored the classic PexiPDF monochrome + crimson UI in 100% native Kotlin and Jetpack Compose (zero HTML, zero WebView)
-          - Persistent PexiPDF top bar with seamless status bar blending, theme toggle, and About sheet
-          - Floating pill bottom navigation bar with smooth sliding crimson indicator across Home, Viewer, Tools, and Settings
-          - Studio hero card, 2x2 Quick Actions grid with colored status dots, real first-page PDF thumbnails with search/sort/grid view, animated PDF loading skeleton, and custom icon toasts
-          - White (light) theme enabled by default with instant Dark Mode toggle
+          - Exact 1:1 native Jetpack Compose recreation of the PexiPDF index.html UI and animations (zero HTML, zero WebView)
+          - Dotted aurora backdrop, serif PexiPDF top bar with rotating flipIn taglines, sunken icon boxes with cutout corner dots, and infinite scrolling feature marquee
+          - Floating glass bottom navigation bar with sliding crimson pill and active icon lift
+          - Pro native PDF Reader with top progress bar, Original/Sepia/Dark reading themes, animated shimmer skeleton, floating zoom/rotate/page dock, and tap-to-hide immersive mode
+          - Exact cubic-bezier(0.2, 0, 0, 1) motion curves across tabs, press states, and custom icon toasts
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then

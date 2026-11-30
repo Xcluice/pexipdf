@@ -14,8 +14,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GridView
@@ -67,6 +68,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -128,22 +130,27 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Root(st: AppState, dark: Boolean) {
     val c = Px.c
+    val slidePx = with(LocalDensity.current) { 12.dp.roundToPx() }
     var splash by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(560); splash = false }
+    LaunchedEffect(Unit) { delay(420); splash = false }
 
     BackHandler(enabled = st.overlay == null && st.tab != 0) { st.tab = 0 }
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
+        // #aurora subtle dotted canvas behind all screens
+        AuroraDotBackground()
+
         Column(Modifier.fillMaxSize()) {
             PexiTopBar(st, dark)
             Box(Modifier.weight(1f).fillMaxWidth()) {
+                // Exact tabInRight / tabInLeft 180ms cubic-bezier(0.2, 0, 0, 1)
                 AnimatedContent(
                     targetState = st.tab,
                     transitionSpec = {
                         val dir = if (targetState > initialState) 1 else -1
-                        (slideInHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 12 * dir } +
-                            fadeIn(tween(180))) togetherWith
-                            (slideOutHorizontally(tween(160, easing = FastOutSlowInEasing)) { -it / 14 * dir } +
+                        (slideInHorizontally(tween(180, easing = PexiEase)) { slidePx * dir } +
+                            fadeIn(tween(180, easing = PexiEase))) togetherWith
+                            (slideOutHorizontally(tween(140, easing = PexiEase)) { -slidePx * dir } +
                                 fadeOut(tween(120)))
                     },
                     label = "tabs"
@@ -161,16 +168,16 @@ private fun Root(st: AppState, dark: Boolean) {
         AnimatedVisibility(
             visible = st.overlay == null,
             modifier = Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(180)),
-            exit = slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(140))
+            enter = slideInVertically(tween(220, easing = PexiEase)) { it } + fadeIn(tween(180)),
+            exit = slideOutVertically(tween(180, easing = PexiEase)) { it } + fadeOut(tween(140))
         ) {
-            BottomNav(st)
+            BottomNav(st, dark)
         }
 
         AnimatedContent(
             targetState = st.overlay,
             transitionSpec = {
-                (slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 14 } + fadeIn(tween(200))) togetherWith
+                (slideInVertically(tween(220, easing = PexiEase)) { it / 16 } + fadeIn(tween(180, easing = PexiEase))) togetherWith
                     fadeOut(tween(140))
             },
             label = "overlay"
@@ -191,7 +198,7 @@ private fun Root(st: AppState, dark: Boolean) {
         ToastHost(st)
         BusyOverlay(st)
 
-        AnimatedVisibility(visible = splash, enter = fadeIn(tween(0)), exit = fadeOut(tween(260))) {
+        AnimatedVisibility(visible = splash, enter = fadeIn(tween(0)), exit = fadeOut(tween(220))) {
             Box(Modifier.fillMaxSize().background(c.bg), contentAlignment = Alignment.Center) { SplashMark() }
         }
     }
@@ -201,16 +208,16 @@ private fun Root(st: AppState, dark: Boolean) {
 private fun SplashMark() {
     val c = Px.c
     val t = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { t.animateTo(1f, tween(480, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) { t.animateTo(1f, tween(360, easing = PexiEase)) }
     val p = t.value
-    val accent = c.accent
+    val accent = Color(0xFFC81E1E)
     val paper = Color.White
     val ink = c.ink
     Canvas(
         Modifier
-            .size(104.dp)
+            .size(96.dp)
             .graphicsLayer {
-                val s = 0.84f + 0.16f * p
+                val s = 0.88f + 0.12f * p
                 scaleX = s; scaleY = s
                 alpha = (p * 2.2f).coerceAtMost(1f)
             }
@@ -254,56 +261,82 @@ private val NAV_TABS = listOf(
     NavTab("Settings", Icons.Outlined.Settings)
 )
 
+/** Exact index.html Floating Glass Bottom Bar with sliding crimson pill & active icon lift. */
 @Composable
-private fun BottomNav(st: AppState) {
+private fun BottomNav(st: AppState, dark: Boolean) {
     val c = Px.c
     Box(
         Modifier
             .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .padding(start = 14.dp, end = 14.dp, bottom = 10.dp)
+            .widthIn(max = 440.dp)
             .fillMaxWidth()
-            .height(62.dp)
-            .shadow(10.dp, RoundedCornerShape(999.dp))
+            .height(60.dp)
+            .shadow(if (dark) 14.dp else 8.dp, RoundedCornerShape(999.dp))
             .clip(RoundedCornerShape(999.dp))
-            .background(c.surface.copy(alpha = 0.97f))
-            .border(1.dp, c.border, RoundedCornerShape(999.dp))
+            .background(c.barBg)
+            .border(1.dp, c.borderStrong, RoundedCornerShape(999.dp))
             .padding(5.dp)
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val tabWidth = maxWidth / NAV_TABS.size
             val indicatorOffset by animateDpAsState(
                 targetValue = tabWidth * st.tab,
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                animationSpec = tween(durationMillis = 220, easing = PexiEase),
                 label = "nav_pill"
             )
-            // Sliding crimson-tinted active pill indicator
+            // #bnav-indicator
             Box(
                 Modifier
                     .offset(x = indicatorOffset)
                     .width(tabWidth)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(999.dp))
-                    .background(c.accent.copy(alpha = 0.13f))
+                    .background(c.accentSoft)
+                    .border(1.dp, Color(0x33E5484D), RoundedCornerShape(999.dp))
             )
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 NAV_TABS.forEachIndexed { idx, item ->
                     val selected = st.tab == idx
                     val tint = if (selected) c.accent else c.muted
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.05f else 1f,
+                        animationSpec = tween(180, easing = PexiEase),
+                        label = "bnav_sc"
+                    )
+                    val iconLift by animateFloatAsState(
+                        targetValue = if (selected) -1.5f else 0f,
+                        animationSpec = tween(180, easing = PexiEase),
+                        label = "bnav_lift"
+                    )
                     Column(
                         Modifier
                             .weight(1f)
                             .fillMaxHeight()
                             .clip(RoundedCornerShape(999.dp))
-                            .tap { st.tab = idx },
+                            .tap(pressedScale = 0.94f, durationMs = 120) { st.tab = idx },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        Icon(item.icon, contentDescription = item.label, tint = tint, modifier = Modifier.size(20.dp))
+                        Box(
+                            Modifier
+                                .width(32.dp)
+                                .height(22.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                    translationY = iconLift
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(item.icon, contentDescription = item.label, tint = tint, modifier = Modifier.size(19.dp))
+                        }
                         Text(
                             item.label,
                             color = tint,
                             fontSize = 10.5.sp,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                            letterSpacing = 0.1.sp,
                             maxLines = 1
                         )
                     }

@@ -38,9 +38,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Icon
@@ -57,7 +57,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -152,16 +151,12 @@ private fun loadThumb(ctx: android.content.Context, uri: Uri): PdfThumb? {
     }
 }
 
+private val SORT_LABELS = listOf("Recent", "A–Z", "Size")
+
 @Composable
 fun LibraryScreen(st: AppState) {
     val c = Px.c
     val ctx = LocalContext.current
-    val opener = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            try { ctx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Throwable) {}
-            st.openReader(uri, Engine.displayName(ctx, uri))
-        }
-    }
     var refresh by remember { mutableIntStateOf(0) }
     var device by remember { mutableStateOf<List<DevicePdf>>(emptyList()) }
     var access by remember { mutableStateOf(hasFullAccess(ctx)) }
@@ -193,130 +188,154 @@ fun LibraryScreen(st: AppState) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (st.libraryGrid) 2 else 1),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Header row: VIEWER + view toggle + compact file-picker icon (no "Browse from storage" card)
+        if (!access) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(c.surface)
+                        .border(1.dp, c.border, RoundedCornerShape(20.dp))
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Show all PDFs on device", color = c.text, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Allow storage access to list PDFs from Downloads & WhatsApp",
+                            color = c.muted,
+                            fontSize = 11.5.sp,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(c.ink)
+                            .tap(pressedScale = 0.94f) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                                    try {
+                                        ctx.startActivity(
+                                            Intent(
+                                                Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                                                Uri.parse("package:${ctx.packageName}")
+                                            )
+                                        )
+                                    } catch (_: Throwable) {
+                                        ctx.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                                    }
+                                } else {
+                                    legacyPerm.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+                                }
+                            }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text("Allow", color = c.onInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+
+        // Exact #pv-dev-head: On this device + count + Sort cycle pill + Grid/List + Refresh
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
-                    SectionLabel("Viewer")
-                    Text("Device PDFs · ${filtered.size}", color = c.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    SectionLabel("On this device")
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(c.surface2)
+                            .border(1.dp, c.border, RoundedCornerShape(999.dp))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    ) {
+                        Text("${filtered.size}", color = c.muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        Modifier
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(c.surface)
+                            .border(1.dp, c.border, RoundedCornerShape(999.dp))
+                            .tap(pressedScale = 0.94f) { sortMode = (sortMode + 1) % SORT_LABELS.size }
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(SORT_LABELS[sortMode], color = c.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                    }
                     IconTap(
                         icon = if (st.libraryGrid) Icons.Outlined.ViewList else Icons.Outlined.GridView,
                         onClick = { st.setLibraryGridMode(!st.libraryGrid) },
-                        size = 38.dp
+                        size = 34.dp
                     )
                     IconTap(
-                        icon = Icons.Outlined.FolderOpen,
-                        onClick = { opener.launch(arrayOf("application/pdf")) },
-                        size = 38.dp
+                        icon = Icons.Outlined.Refresh,
+                        onClick = { refresh++; st.showToast("Refreshed PDF list", ToastType.INFO) },
+                        size = 34.dp
                     )
                 }
             }
         }
 
-        // Search input + Sort chips
+        // Exact .pv-filter-wrap
         item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(c.surface)
-                        .border(1.dp, c.border, RoundedCornerShape(14.dp))
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Outlined.Search, null, tint = c.muted, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Box(Modifier.weight(1f)) {
-                        if (query.isEmpty()) {
-                            Text("Search PDFs…", color = c.muted, fontSize = 13.5.sp)
-                        }
-                        BasicTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            singleLine = true,
-                            textStyle = TextStyle(color = c.text, fontSize = 13.5.sp),
-                            cursorBrush = SolidColor(c.accent),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.surface)
+                    .border(1.dp, c.border, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Outlined.Search, null, tint = c.muted, modifier = Modifier.size(17.dp))
+                Spacer(Modifier.width(8.dp))
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text("Filter PDFs by name or folder…", color = c.muted, fontSize = 13.sp)
                     }
-                    if (query.isNotEmpty()) {
-                        Icon(
-                            Icons.Outlined.Close,
-                            null,
-                            tint = c.muted,
-                            modifier = Modifier.size(18.dp).tap { query = "" }
-                        )
-                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = TextStyle(color = c.text, fontSize = 13.sp),
+                        cursorBrush = SolidColor(c.accent),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PxChip("Recent", sortMode == 0) { sortMode = 0 }
-                    PxChip("A–Z", sortMode == 1) { sortMode = 1 }
-                    PxChip("Size", sortMode == 2) { sortMode = 2 }
+                if (query.isNotEmpty()) {
+                    Icon(
+                        Icons.Outlined.Close,
+                        null,
+                        tint = c.muted,
+                        modifier = Modifier.size(17.dp).tap { query = "" }
+                    )
                 }
             }
-        }
-
-        if (!access) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                PxCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Show all PDFs on this phone", color = c.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Text(
-                            "Allow file access so PDFs from Downloads, WhatsApp and Telegram appear automatically.",
-                            color = c.muted,
-                            fontSize = 12.sp
-                        )
-                        PxButton("Allow access", {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                                try {
-                                    ctx.startActivity(
-                                        Intent(
-                                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                            Uri.parse("package:${ctx.packageName}")
-                                        )
-                                    )
-                                } catch (_: Throwable) {
-                                    ctx.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-                                }
-                            } else {
-                                legacyPerm.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
-                            }
-                        }, primary = false)
-                    }
-                }
-            }
-        }
-
-        if (st.recents.isNotEmpty() && query.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) { SectionLabel("Recently Opened") }
-            items(st.recents.take(4), key = { "r" + it.first }, span = { GridItemSpan(maxLineSpan) }) { r ->
-                PdfListRow(Uri.parse(r.first), r.second, "Recent", null) {
-                    st.openReader(Uri.parse(r.first), r.second)
-                }
-            }
-        }
-
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            SectionLabel(if (filtered.isEmpty()) "All Documents" else "All Documents · ${filtered.size}")
         }
 
         if (filtered.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 PxCard(Modifier.fillMaxWidth()) {
                     Column(
-                        Modifier.fillMaxWidth().padding(24.dp),
+                        Modifier.fillMaxWidth().padding(28.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -356,7 +375,7 @@ private fun PdfListRow(uri: Uri, name: String, meta: String, size: Long?, onClic
             .clip(RoundedCornerShape(18.dp))
             .background(c.surface)
             .border(1.dp, c.border, RoundedCornerShape(18.dp))
-            .tap(onClick = onClick)
+            .tap(pressedScale = 0.98f, onClick = onClick)
             .padding(11.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -411,7 +430,7 @@ private fun PdfGridCard(p: DevicePdf, onClick: () -> Unit) {
             .clip(RoundedCornerShape(18.dp))
             .background(c.surface)
             .border(1.dp, c.border, RoundedCornerShape(18.dp))
-            .tap(onClick = onClick)
+            .tap(pressedScale = 0.96f, onClick = onClick)
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

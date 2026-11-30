@@ -38,9 +38,10 @@ class AppState(val app: Context) {
     var busyLabel by mutableStateOf("")
     var busyProgress by mutableFloatStateOf(0f)
 
-    // Default to Light (1) so white theme is default; user can switch to Dark (2) or System (0)
+    // Light (1) is default; Dark (2), System (0)
     var themeMode by mutableIntStateOf(prefs.getInt("theme", 1))
     var compressDefault by mutableStateOf(prefs.getBoolean("compress", true))
+    var fitA4Default by mutableStateOf(prefs.getBoolean("fit_a4", true))
     var libraryGrid by mutableStateOf(prefs.getBoolean("lib_grid", false))
     var recents by mutableStateOf(loadRecents())
 
@@ -52,6 +53,11 @@ class AppState(val app: Context) {
     fun setCompress(v: Boolean) {
         compressDefault = v
         prefs.edit().putBoolean("compress", v).apply()
+    }
+
+    fun setFitA4(v: Boolean) {
+        fitA4Default = v
+        prefs.edit().putBoolean("fit_a4", v).apply()
     }
 
     fun setLibraryGridMode(grid: Boolean) {
@@ -68,6 +74,15 @@ class AppState(val app: Context) {
         for (u in uris) pages.add(PageItem(nextId++, u, Engine.displayName(app, u)))
         if (uris.isNotEmpty()) {
             showToast("${uris.size} page${if (uris.size > 1) "s" else ""} added", ToastType.SUCCESS)
+        }
+    }
+
+    fun reversePages() {
+        if (pages.size > 1) {
+            val rev = pages.reversed()
+            pages.clear()
+            pages.addAll(rev)
+            showToast("Page order reversed", ToastType.INFO)
         }
     }
 

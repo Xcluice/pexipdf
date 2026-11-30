@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCut
@@ -69,10 +71,10 @@ private class ToolInfo(
 )
 
 private val TOOLS = listOf(
-    ToolInfo(ToolId.COMPRESS_PDF, "Compress PDF", "Shrink file size offline", Icons.Outlined.Compress, arrayOf("application/pdf"), false),
+    ToolInfo(ToolId.COMPRESS_PDF, "Compress PDF", "Light, balanced, or strong offline compression", Icons.Outlined.Compress, arrayOf("application/pdf"), false),
     ToolInfo(ToolId.MERGE, "Merge PDFs", "Combine multiple PDFs into one", Icons.Outlined.MergeType, arrayOf("application/pdf"), true),
-    ToolInfo(ToolId.EXTRACT, "Extract Pages", "Keep only selected page ranges", Icons.Outlined.ContentCut, arrayOf("application/pdf"), false),
-    ToolInfo(ToolId.PDF_IMAGES, "PDF to Images", "Export every page as JPG or PNG", Icons.Outlined.Image, arrayOf("application/pdf"), false)
+    ToolInfo(ToolId.EXTRACT, "Extract Pages", "Split ranges like 1-3, 7 into a new PDF", Icons.Outlined.ContentCut, arrayOf("application/pdf"), false),
+    ToolInfo(ToolId.PDF_IMAGES, "PDF → Images", "Export every PDF page as crisp PNG or JPG", Icons.Outlined.Image, arrayOf("application/pdf"), false)
 )
 
 @Composable
@@ -82,93 +84,123 @@ fun ToolsScreen(st: AppState) {
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 120.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column {
-            SectionLabel("Toolkit")
-            ScreenTitle("PDF Tools", "100% offline processing on your device")
-        }
-
         SectionLabel("PDF Utilities")
         PxCard(Modifier.fillMaxWidth()) {
             Column {
                 ToolRow(
                     title = "Compress PDF",
-                    sub = "Shrink file size with light, balanced, or strong presets",
+                    sub = "Light, balanced, or strong offline compression",
                     icon = Icons.Outlined.Compress,
-                    tint = c.accent
+                    dotColor = c.accent
                 ) { st.overlay = Overlay.Tool(ToolId.COMPRESS_PDF) }
-                HorizontalDivider(thickness = 1.dp, color = c.border, modifier = Modifier.padding(start = 66.dp))
+                HorizontalDivider(thickness = 1.dp, color = c.border)
+                ToolRow(
+                    title = "PDF → Images",
+                    badge = "ZIP",
+                    sub = "Export every PDF page as crisp PNG or JPG",
+                    icon = Icons.Outlined.Image,
+                    dotColor = c.amber
+                ) { st.overlay = Overlay.Tool(ToolId.PDF_IMAGES) }
+                HorizontalDivider(thickness = 1.dp, color = c.border)
                 ToolRow(
                     title = "Merge PDFs",
                     sub = "Join multiple PDF documents into a single file",
                     icon = Icons.Outlined.MergeType,
-                    tint = c.indigo
+                    dotColor = c.indigo
                 ) { st.overlay = Overlay.Tool(ToolId.MERGE) }
-                HorizontalDivider(thickness = 1.dp, color = c.border, modifier = Modifier.padding(start = 66.dp))
+                HorizontalDivider(thickness = 1.dp, color = c.border)
                 ToolRow(
                     title = "Extract Pages",
-                    sub = "Pull specific pages or ranges into a new PDF",
+                    sub = "Split ranges like 1-3, 7 into a new PDF",
                     icon = Icons.Outlined.ContentCut,
-                    tint = c.amber
+                    dotColor = c.green
                 ) { st.overlay = Overlay.Tool(ToolId.EXTRACT) }
             }
         }
 
-        SectionLabel("Image & Create Tools")
+        SectionLabel("Create & Capture")
         PxCard(Modifier.fillMaxWidth()) {
             Column {
-                ToolRow(
-                    title = "PDF to Images",
-                    sub = "Export every PDF page as JPG or PNG inside a ZIP",
-                    icon = Icons.Outlined.Image,
-                    tint = c.green
-                ) { st.overlay = Overlay.Tool(ToolId.PDF_IMAGES) }
-                HorizontalDivider(thickness = 1.dp, color = c.border, modifier = Modifier.padding(start = 66.dp))
                 ToolRow(
                     title = "Camera Scan",
                     sub = "Capture full-resolution pages with CameraX",
                     icon = Icons.Outlined.PhotoCamera,
-                    tint = c.green
+                    dotColor = c.green
                 ) { st.overlay = Overlay.Camera }
-                HorizontalDivider(thickness = 1.dp, color = c.border, modifier = Modifier.padding(start = 66.dp))
+                HorizontalDivider(thickness = 1.dp, color = c.border)
                 ToolRow(
-                    title = "Rich Note to PDF",
-                    sub = "Type formatted notes and export crisp vector PDF",
+                    title = "Rich Note",
+                    sub = "Write notes and export clean vector PDF",
                     icon = Icons.Outlined.Description,
-                    tint = c.amber
+                    dotColor = c.amber
                 ) { st.overlay = Overlay.Note }
             }
         }
     }
 }
 
+/** Exact .tool-row with .tr-ico sunken box + corner status dot + › chevron. */
 @Composable
-private fun ToolRow(title: String, sub: String, icon: ImageVector, tint: Color, onClick: () -> Unit) {
+private fun ToolRow(
+    title: String,
+    sub: String,
+    icon: ImageVector,
+    dotColor: Color,
+    badge: String? = null,
+    onClick: () -> Unit
+) {
     val c = Px.c
     Row(
         Modifier
             .fillMaxWidth()
-            .tap(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .tap(pressedScale = 0.982f, durationMs = 160, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(tint.copy(alpha = 0.13f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
+        Box(Modifier.size(40.dp)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(c.surface2)
+                    .border(1.dp, c.border, RoundedCornerShape(13.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, null, tint = c.text, modifier = Modifier.size(19.dp))
+            }
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 2.dp, y = (-2).dp)
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(c.surface)
+                    .padding(2.dp)
+                    .clip(CircleShape)
+                    .background(dotColor)
+            )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(13.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = c.text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
-            Text(sub, color = c.muted, fontSize = 12.sp, modifier = Modifier.padding(top = 1.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, color = c.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                if (badge != null) {
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(c.accentSoft)
+                            .padding(horizontal = 6.dp, vertical = 1.dp)
+                    ) {
+                        Text(badge, color = c.accent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Text(sub, color = c.muted, fontSize = 11.5.sp, modifier = Modifier.padding(top = 2.dp))
         }
-        Icon(Icons.Outlined.ChevronRight, null, tint = c.muted, modifier = Modifier.size(20.dp))
+        Text("›", color = c.muted, fontSize = 20.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -204,7 +236,7 @@ fun ToolScreen(st: AppState, id: ToolId, onClose: () -> Unit) {
             st.showToast("Pick a file first", ToastType.ERROR)
             return
         }
-        st.busy = true; st.busyProgress = 0f; st.busyLabel = "Working…"
+        st.busy = true; st.busyProgress = 0f; st.busyLabel = "Processing…"
         out = null; text = null; note = null
         scope.launch {
             try {
@@ -348,7 +380,7 @@ fun ToolScreen(st: AppState, id: ToolId, onClose: () -> Unit) {
                     }
                     if (o.mime == "application/pdf") {
                         PxButton(
-                            "Open in Viewer",
+                            "Read",
                             { st.openReader(Uri.fromFile(o.file), o.name) },
                             Modifier.fillMaxWidth(),
                             Icons.Outlined.PictureAsPdf,

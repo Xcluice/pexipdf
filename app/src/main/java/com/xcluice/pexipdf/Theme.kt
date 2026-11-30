@@ -1,5 +1,6 @@
 package com.xcluice.pexipdf
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
@@ -13,52 +14,69 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
+val PexiEase = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+
 @Immutable
 class PxColors(
     val bg: Color,
     val surface: Color,
+    val surfaceElev: Color,
     val surface2: Color,
     val ink: Color,
     val onInk: Color,
     val text: Color,
     val muted: Color,
     val border: Color,
+    val borderStrong: Color,
     val accent: Color,
+    val accent2: Color,
+    val accentSoft: Color,
     val green: Color,
     val amber: Color,
     val indigo: Color,
+    val barBg: Color,
     val dark: Boolean
 )
 
 val LightPx = PxColors(
     bg = Color(0xFFF4F4F5),
     surface = Color(0xFFFFFFFF),
-    surface2 = Color(0xFFEDEDEF),
-    ink = Color(0xFF0A0A0C),
+    surfaceElev = Color(0xFFFFFFFF),
+    surface2 = Color(0xFFECECEE),
+    ink = Color(0xFF0B0B0D),
     onInk = Color(0xFFFFFFFF),
-    text = Color(0xFF0A0A0C),
-    muted = Color(0xFF6C6C72),
+    text = Color(0xFF0B0B0D),
+    muted = Color(0xFF666670),
     border = Color(0xFFE2E2E6),
+    borderStrong = Color(0xFFCCCCD4),
     accent = Color(0xFFC81E1E),
-    green = Color(0xFF2E8B62),
-    amber = Color(0xFFC98A2B),
-    indigo = Color(0xFF5B76F5),
+    accent2 = Color(0xFF991B1B),
+    accentSoft = Color(0x1AC81E1E),
+    green = Color(0xFF25855A),
+    amber = Color(0xFFB87B1F),
+    indigo = Color(0xFF2F4ACB),
+    barBg = Color(0xF5FAFAFC),
     dark = false
 )
 
 val DarkPx = PxColors(
     bg = Color(0xFF0A0A0C),
     surface = Color(0xFF141417),
-    surface2 = Color(0xFF1D1D21),
-    ink = Color(0xFFF4F4F5),
+    surfaceElev = Color(0xFF1A1A1E),
+    surface2 = Color(0xFF0F0F12),
+    ink = Color(0xFFF4F4F6),
     onInk = Color(0xFF0A0A0C),
-    text = Color(0xFFF4F4F5),
-    muted = Color(0xFF9A9AA2),
-    border = Color(0xFF27272C),
+    text = Color(0xFFF4F4F6),
+    muted = Color(0xFF8E8E98),
+    border = Color(0xFF242429),
+    borderStrong = Color(0xFF36363E),
     accent = Color(0xFFE5484D),
+    accent2 = Color(0xFFF06A6E),
+    accentSoft = Color(0x26E5484D),
     green = Color(0xFF4DB887),
-    amber = Color(0xFFE0A446),
-    indigo = Color(0xFF7B93FF),
+    amber = Color(0xFFE0A84B),
+    indigo = Color(0xFF5B76F5),
+    barBg = Color(0xF5121216),
     dark = true
 )
 
