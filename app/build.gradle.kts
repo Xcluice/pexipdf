@@ -15,6 +15,7 @@ android {
         versionCode = (findProperty("vcode") as String?)?.toInt() ?: 1
         versionName = (findProperty("vname") as String?) ?: "1.0.0"
         resourceConfigurations += listOf("en")
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     signingConfigs {
@@ -80,8 +81,5 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:1.3.4")
     implementation("androidx.camera:camera-view:1.3.4")
     implementation("com.google.mlkit:text-recognition:16.0.1")
-    implementation("androidx.media3:media3-transformer:1.4.1")
-    implementation("androidx.media3:media3-effect:1.4.1")
-    implementation("androidx.media3:media3-common:1.4.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 }

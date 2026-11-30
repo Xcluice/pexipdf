@@ -78,7 +78,7 @@ jobs:
           NOTES=$(cat << 'EOF'
           - Fully native app: no HTML, no WebView. Written in Kotlin and Jetpack Compose
           - Camera uses the real camera pipeline (CameraX) with full-resolution photos and tap-to-focus
-          - Native PDF reader, PDF creator, compressor, merger, page extractor, OCR (ML Kit) and hardware video compression (Media3)
+          - Native PDF reader, PDF creator, compressor, merger, page extractor, OCR (ML Kit)
           - 100% offline
           EOF
           )

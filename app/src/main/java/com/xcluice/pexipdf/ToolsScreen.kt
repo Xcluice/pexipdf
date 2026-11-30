@@ -25,14 +25,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Audiotrack
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Compress
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.MergeType
-import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.TextSnippet
 import androidx.compose.material.icons.outlined.Transform
@@ -68,14 +66,12 @@ private class ToolInfo(val id: ToolId, val title: String, val desc: String, val 
 
 private val TOOLS = listOf(
     ToolInfo(ToolId.COMPRESS_PDF, "Compress PDF", "Shrink file size", Icons.Outlined.Compress, arrayOf("application/pdf"), false),
-    ToolInfo(ToolId.VIDEO, "Compress video", "Smaller, still crisp", Icons.Outlined.Movie, arrayOf("video/*"), false),
     ToolInfo(ToolId.PDF_IMAGES, "PDF to images", "Every page as a picture", Icons.Outlined.Image, arrayOf("application/pdf"), false),
     ToolInfo(ToolId.PDF_TEXT, "PDF to text", "Read text with OCR", Icons.Outlined.TextSnippet, arrayOf("application/pdf"), false),
     ToolInfo(ToolId.EXTRACT, "Extract pages", "Keep only some pages", Icons.Outlined.ContentCut, arrayOf("application/pdf"), false),
     ToolInfo(ToolId.MERGE, "Merge PDFs", "Join files into one", Icons.Outlined.MergeType, arrayOf("application/pdf"), true),
     ToolInfo(ToolId.IMG_CONVERT, "Image converter", "JPG, PNG, WEBP, resize", Icons.Outlined.Transform, arrayOf("image/*"), true),
-    ToolInfo(ToolId.IMG_TEXT, "Image to text", "OCR, works offline", Icons.Outlined.TextSnippet, arrayOf("image/*"), false),
-    ToolInfo(ToolId.AUDIO, "Video to audio", "Extract the soundtrack", Icons.Outlined.Audiotrack, arrayOf("video/*"), false)
+    ToolInfo(ToolId.IMG_TEXT, "Image to text", "OCR, works offline", Icons.Outlined.TextSnippet, arrayOf("image/*"), false)
 )
 
 @Composable
@@ -230,22 +226,6 @@ fun ToolScreen(st: AppState, id: ToolId, onClose: () -> Unit) {
                             OutFile(z, z.name, "application/zip")
                         }
                     }
-                    ToolId.VIDEO -> {
-                        st.busyLabel = "Compressing video…"
-                        val h = intArrayOf(720, 480, 360)[level]
-                        val br = intArrayOf(2_500_000, 1_200_000, 700_000)[level]
-                        val f = File(dir, base + "_compressed.mp4")
-                        VideoTools.run(ctx, inputs.first(), f, h, br, false, prog)
-                        val before = ctx.contentResolver.openAssetFileDescriptor(inputs.first(), "r")?.use { it.length } ?: 0L
-                        note = if (before > 0) "${Engine.fmtSize(before)} → ${Engine.fmtSize(f.length())}" else null
-                        out = OutFile(f, f.name, "video/mp4")
-                    }
-                    ToolId.AUDIO -> {
-                        st.busyLabel = "Extracting audio…"
-                        val f = File(dir, base + ".m4a")
-                        VideoTools.run(ctx, inputs.first(), f, 0, 0, true, prog)
-                        out = OutFile(f, f.name, "audio/mp4")
-                    }
                 }
                 st.busy = false
             } catch (e: Throwable) {
@@ -279,7 +259,6 @@ fun ToolScreen(st: AppState, id: ToolId, onClose: () -> Unit) {
 
         when (id) {
             ToolId.COMPRESS_PDF -> Options("Strength", listOf("Light", "Balanced", "Strong"), level) { level = it }
-            ToolId.VIDEO -> Options("Quality", listOf("720p", "480p", "360p"), level) { level = it }
             ToolId.PDF_IMAGES -> Options("Format", listOf("JPG", "PNG"), fmt) { fmt = it }
             ToolId.IMG_CONVERT -> {
                 Options("Format", listOf("JPG", "PNG", "WEBP"), fmt) { fmt = it }
