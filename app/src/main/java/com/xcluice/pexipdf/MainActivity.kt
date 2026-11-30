@@ -15,8 +15,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -27,15 +26,20 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -97,7 +102,7 @@ class MainActivity : ComponentActivity() {
                 }
                 when (val u = update) {
                     is UpdateState.Required -> ForceUpdateScreen(u)
-                    else -> Root(state)
+                    else -> Root(state, dark)
                 }
             }
         }
@@ -121,29 +126,34 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Root(st: AppState) {
+private fun Root(st: AppState, dark: Boolean) {
     val c = Px.c
     var splash by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(1150); splash = false }
+    LaunchedEffect(Unit) { delay(560); splash = false }
 
     BackHandler(enabled = st.overlay == null && st.tab != 0) { st.tab = 0 }
 
     Box(Modifier.fillMaxSize().background(c.bg)) {
-        Box(Modifier.fillMaxSize().statusBarsPadding()) {
-            AnimatedContent(
-                targetState = st.tab,
-                transitionSpec = {
-                    val dir = if (targetState > initialState) 1 else -1
-                    (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 7 * dir } + fadeIn(tween(220))) togetherWith
-                        (slideOutHorizontally(tween(200)) { -it / 9 * dir } + fadeOut(tween(140)))
-                },
-                label = "tabs"
-            ) { tab ->
-                when (tab) {
-                    0 -> HomeScreen(st)
-                    1 -> LibraryScreen(st)
-                    2 -> ToolsScreen(st)
-                    else -> SettingsScreen(st)
+        Column(Modifier.fillMaxSize()) {
+            PexiTopBar(st, dark)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                AnimatedContent(
+                    targetState = st.tab,
+                    transitionSpec = {
+                        val dir = if (targetState > initialState) 1 else -1
+                        (slideInHorizontally(tween(200, easing = FastOutSlowInEasing)) { it / 12 * dir } +
+                            fadeIn(tween(180))) togetherWith
+                            (slideOutHorizontally(tween(160, easing = FastOutSlowInEasing)) { -it / 14 * dir } +
+                                fadeOut(tween(120)))
+                    },
+                    label = "tabs"
+                ) { tab ->
+                    when (tab) {
+                        0 -> HomeScreen(st)
+                        1 -> LibraryScreen(st)
+                        2 -> ToolsScreen(st)
+                        else -> SettingsScreen(st, dark)
+                    }
                 }
             }
         }
@@ -151,15 +161,17 @@ private fun Root(st: AppState) {
         AnimatedVisibility(
             visible = st.overlay == null,
             modifier = Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(spring(stiffness = Spring.StiffnessMediumLow)) { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut()
-        ) { BottomNav(st) }
+            enter = slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it } + fadeIn(tween(180)),
+            exit = slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { it } + fadeOut(tween(140))
+        ) {
+            BottomNav(st)
+        }
 
         AnimatedContent(
             targetState = st.overlay,
             transitionSpec = {
-                (slideInVertically(tween(300, easing = FastOutSlowInEasing)) { it / 10 } + fadeIn(tween(240))) togetherWith
-                    fadeOut(tween(160))
+                (slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 14 } + fadeIn(tween(200))) togetherWith
+                    fadeOut(tween(140))
             },
             label = "overlay"
         ) { ov ->
@@ -172,10 +184,14 @@ private fun Root(st: AppState) {
             }
         }
 
+        if (st.showAbout) {
+            AboutDialog { st.showAbout = false }
+        }
+
         ToastHost(st)
         BusyOverlay(st)
 
-        AnimatedVisibility(visible = splash, enter = fadeIn(tween(0)), exit = fadeOut(tween(350))) {
+        AnimatedVisibility(visible = splash, enter = fadeIn(tween(0)), exit = fadeOut(tween(260))) {
             Box(Modifier.fillMaxSize().background(c.bg), contentAlignment = Alignment.Center) { SplashMark() }
         }
     }
@@ -185,62 +201,113 @@ private fun Root(st: AppState) {
 private fun SplashMark() {
     val c = Px.c
     val t = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { t.animateTo(1f, tween(900, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) { t.animateTo(1f, tween(480, easing = FastOutSlowInEasing)) }
     val p = t.value
-    val ink = c.ink
-    val paper = c.onInk
     val accent = c.accent
-    Canvas(Modifier.size(120.dp).graphicsLayer { val s = 0.7f + 0.3f * p; scaleX = s; scaleY = s; alpha = (p * 2f).coerceAtMost(1f) }) {
+    val paper = Color.White
+    val ink = c.ink
+    Canvas(
+        Modifier
+            .size(104.dp)
+            .graphicsLayer {
+                val s = 0.84f + 0.16f * p
+                scaleX = s; scaleY = s
+                alpha = (p * 2.2f).coerceAtMost(1f)
+            }
+    ) {
         val w = size.width
-        drawRoundRect(ink, Offset.Zero, size, CornerRadius(w * 0.225f))
-        // back sheet
+        drawRoundRect(accent, Offset.Zero, size, CornerRadius(w * 0.24f))
         val bp = (p * 1.4f).coerceAtMost(1f)
-        drawRoundRect(Color(0xFF606060), Offset(w * 0.30f, w * 0.18f + (1f - bp) * w * 0.12f), Size(w * 0.44f, w * 0.56f), CornerRadius(w * 0.045f), alpha = bp)
-        // front sheet
-        val fp = ((p - 0.15f) * 1.5f).coerceIn(0f, 1f)
-        drawRoundRect(paper, Offset(w * 0.25f, w * 0.26f + (1f - fp) * w * 0.16f), Size(w * 0.44f, w * 0.56f), CornerRadius(w * 0.045f), alpha = fp)
-        // text lines grow in
-        val lp = ((p - 0.45f) * 2f).coerceIn(0f, 1f)
-        listOf(0.30f, 0.22f, 0.26f).forEachIndexed { i, len ->
+        drawRoundRect(
+            paper.copy(alpha = 0.35f),
+            Offset(w * 0.31f, w * 0.19f + (1f - bp) * w * 0.08f),
+            Size(w * 0.42f, w * 0.54f),
+            CornerRadius(w * 0.05f),
+            alpha = bp
+        )
+        val fp = ((p - 0.12f) * 1.5f).coerceIn(0f, 1f)
+        drawRoundRect(
+            paper,
+            Offset(w * 0.25f, w * 0.26f + (1f - fp) * w * 0.10f),
+            Size(w * 0.42f, w * 0.54f),
+            CornerRadius(w * 0.05f),
+            alpha = fp
+        )
+        val lp = ((p - 0.4f) * 2f).coerceIn(0f, 1f)
+        listOf(0.28f, 0.20f, 0.24f).forEachIndexed { i, len ->
             drawRoundRect(
-                if (i == 0) ink else Color(0xFF969696),
-                Offset(w * 0.32f, w * (0.46f + i * 0.095f)), Size(w * len * lp, w * 0.032f), CornerRadius(w * 0.016f)
+                if (i == 0) accent else ink.copy(alpha = 0.35f),
+                Offset(w * 0.32f, w * (0.45f + i * 0.095f)),
+                Size(w * len * lp, w * 0.032f),
+                CornerRadius(w * 0.016f)
             )
         }
-        // accent dot pops
-        val dp2 = ((p - 0.7f) * 3.3f).coerceIn(0f, 1f)
-        drawCircle(accent, w * 0.062f * dp2, Offset(w * 0.595f, w * 0.725f))
     }
 }
+
+private data class NavTab(val label: String, val icon: ImageVector)
+
+private val NAV_TABS = listOf(
+    NavTab("Home", Icons.Outlined.Home),
+    NavTab("Viewer", Icons.Outlined.PictureAsPdf),
+    NavTab("Tools", Icons.Outlined.GridView),
+    NavTab("Settings", Icons.Outlined.Settings)
+)
 
 @Composable
 private fun BottomNav(st: AppState) {
     val c = Px.c
-    Row(
-        Modifier.navigationBarsPadding().padding(bottom = 14.dp)
-            .clip(RoundedCornerShape(28.dp)).background(c.ink).padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically
+    Box(
+        Modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 18.dp, vertical = 12.dp)
+            .fillMaxWidth()
+            .height(62.dp)
+            .shadow(10.dp, RoundedCornerShape(999.dp))
+            .clip(RoundedCornerShape(999.dp))
+            .background(c.surface.copy(alpha = 0.97f))
+            .border(1.dp, c.border, RoundedCornerShape(999.dp))
+            .padding(5.dp)
     ) {
-        NavItem("Home", Icons.Outlined.Home, st.tab == 0) { st.tab = 0 }
-        NavItem("Reader", Icons.Outlined.PictureAsPdf, st.tab == 1) { st.tab = 1 }
-        NavItem("Tools", Icons.Outlined.GridView, st.tab == 2) { st.tab = 2 }
-        NavItem("Settings", Icons.Outlined.Settings, st.tab == 3) { st.tab = 3 }
-    }
-}
-
-@Composable
-private fun NavItem(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
-    val c = Px.c
-    val bg = if (selected) c.onInk.copy(alpha = 0.16f) else Color.Transparent
-    Row(
-        Modifier.clip(RoundedCornerShape(22.dp)).background(bg).tap(onClick = onClick).padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, null, tint = c.onInk.copy(alpha = if (selected) 1f else 0.6f), modifier = Modifier.size(22.dp))
-        AnimatedVisibility(visible = selected, enter = fadeIn(tween(200)) + androidx.compose.animation.expandHorizontally(), exit = fadeOut(tween(100)) + androidx.compose.animation.shrinkHorizontally()) {
-            Row {
-                Spacer(Modifier.width(8.dp))
-                Text(label, color = c.onInk, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val tabWidth = maxWidth / NAV_TABS.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = tabWidth * st.tab,
+                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                label = "nav_pill"
+            )
+            // Sliding crimson-tinted active pill indicator
+            Box(
+                Modifier
+                    .offset(x = indicatorOffset)
+                    .width(tabWidth)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(c.accent.copy(alpha = 0.13f))
+            )
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                NAV_TABS.forEachIndexed { idx, item ->
+                    val selected = st.tab == idx
+                    val tint = if (selected) c.accent else c.muted
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(999.dp))
+                            .tap { st.tab = idx },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(item.icon, contentDescription = item.label, tint = tint, modifier = Modifier.size(20.dp))
+                        Text(
+                            item.label,
+                            color = tint,
+                            fontSize = 10.5.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }

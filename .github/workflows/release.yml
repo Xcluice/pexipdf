@@ -76,10 +76,11 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           NOTES=$(cat << 'EOF'
-          - Fully native app: no HTML, no WebView. Written in Kotlin and Jetpack Compose
-          - Camera uses the real camera pipeline (CameraX) with full-resolution photos and tap-to-focus
-          - Native PDF reader, PDF creator, compressor, merger, page extractor
-          - 100% offline
+          - Restored the classic PexiPDF monochrome + crimson UI in 100% native Kotlin and Jetpack Compose (zero HTML, zero WebView)
+          - Persistent PexiPDF top bar with seamless status bar blending, theme toggle, and About sheet
+          - Floating pill bottom navigation bar with smooth sliding crimson indicator across Home, Viewer, Tools, and Settings
+          - Studio hero card, 2x2 Quick Actions grid with colored status dots, real first-page PDF thumbnails with search/sort/grid view, animated PDF loading skeleton, and custom icon toasts
+          - White (light) theme enabled by default with instant Dark Mode toggle
           EOF
           )
           if gh release view "$TAG" >/dev/null 2>&1; then

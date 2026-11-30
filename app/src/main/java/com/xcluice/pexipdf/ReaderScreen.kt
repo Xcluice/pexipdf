@@ -2,11 +2,13 @@ package com.xcluice.pexipdf
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.LruCache
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -15,21 +17,25 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -58,13 +64,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import android.util.LruCache
 
 private object PageCache {
     val cache = object : LruCache<String, Bitmap>(72 * 1024 * 1024) {
@@ -99,7 +105,7 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
             holder[0] = d
             doc = d
         } catch (e: Throwable) {
-            error = "This PDF can't be opened (it may be locked or damaged)."
+            error = "This PDF couldn't be opened. It may be password-protected or damaged."
         }
     }
     DisposableEffect(Unit) {
@@ -109,9 +115,31 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().background(if (night) Color(0xFF0A0A0C) else Color(0xFFE9E9EC))) {
         val d = doc
         if (d == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (error != null) Text(error!!, color = c.muted, fontSize = 14.sp, modifier = Modifier.padding(32.dp))
-                else CircularProgressIndicator(color = c.ink, strokeWidth = 3.dp)
+            if (error != null) {
+                Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(c.surface)
+                            .border(1.dp, c.border, RoundedCornerShape(24.dp))
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            Modifier.size(48.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Outlined.Lock, null, tint = c.accent, modifier = Modifier.size(24.dp))
+                        }
+                        Text("Can't open PDF", color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        Text(error!!, color = c.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
+                        PxButton("Go back", onClose, Modifier.fillMaxWidth())
+                    }
+                }
+            } else {
+                PdfLoadingSkeleton(night)
             }
         } else {
             val listState = rememberLazyListState()
@@ -122,9 +150,10 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                 val renderW = (wPx * 1.6f).toInt().coerceAtMost(1700)
                 LazyColumn(
                     state = listState,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 84.dp, bottom = 110.dp, start = 8.dp, end = 8.dp),
+                    contentPadding = PaddingValues(top = 84.dp, bottom = 110.dp, start = 8.dp, end = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
                         .pointerInput(Unit) {
                             awaitEachGesture {
                                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -149,38 +178,69 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                 }
             }
 
-            // Top bar
-            Row(
-                Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                IconTap(Icons.AutoMirrored.Filled.ArrowBack, onClose)
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 10.dp)
-                ) { Text(name, color = c.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                IconTap(if (night) Icons.Outlined.LightMode else Icons.Outlined.DarkMode, { night = !night })
-            }
-
             // Bottom page slider
             val current by remember { derivedStateOf { listState.firstVisibleItemIndex } }
             Column(
-                Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp)
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.surface).padding(horizontal = 14.dp, vertical = 4.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(c.surface)
+                        .border(1.dp, c.border, RoundedCornerShape(18.dp))
+                        .padding(horizontal = 14.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("${current + 1} / ${d.pageCount}", color = c.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     if (d.pageCount > 1) {
                         Slider(
-                            value = current.toFloat(), onValueChange = { v -> scope.launch { listState.scrollToItem(v.toInt().coerceIn(0, d.pageCount - 1)) } },
+                            value = current.toFloat(),
+                            onValueChange = { v ->
+                                scope.launch { listState.scrollToItem(v.toInt().coerceIn(0, d.pageCount - 1)) }
+                            },
                             valueRange = 0f..(d.pageCount - 1).toFloat(),
-                            colors = SliderDefaults.colors(thumbColor = c.ink, activeTrackColor = c.ink, inactiveTrackColor = c.border),
+                            colors = SliderDefaults.colors(
+                                thumbColor = c.accent,
+                                activeTrackColor = c.accent,
+                                inactiveTrackColor = c.border
+                            ),
                             modifier = Modifier.weight(1f).padding(start = 8.dp)
                         )
                     }
                 }
             }
+        }
+
+        // Top reader bar (always visible even while skeleton loads)
+        Row(
+            Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            IconTap(Icons.AutoMirrored.Filled.ArrowBack, onClose)
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.surface)
+                    .border(1.dp, c.border, RoundedCornerShape(14.dp))
+                    .padding(horizontal = 14.dp, vertical = 10.dp)
+            ) {
+                Text(
+                    name,
+                    color = c.text,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconTap(if (night) Icons.Outlined.LightMode else Icons.Outlined.DarkMode, { night = !night })
         }
     }
 }
@@ -195,12 +255,20 @@ private fun PdfPage(d: Engine.PdfDoc, i: Int, renderW: Int, night: Boolean) {
             value = b
         }
     }
-    val alpha by animateFloatAsState(if (bmp != null) 1f else 0f, tween(220), label = "pgfade")
-    Box(Modifier.fillMaxWidth().aspectRatio(1f / d.aspects[i]).background(Color.White)) {
+    val alpha by animateFloatAsState(if (bmp != null) 1f else 0f, tween(180), label = "pgfade")
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f / d.aspects[i])
+            .clip(RoundedCornerShape(6.dp))
+            .background(if (night) Color(0xFF141418) else Color.White)
+    ) {
         val b = bmp
         if (b != null) {
             Image(
-                b.asImageBitmap(), null, Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha },
+                b.asImageBitmap(),
+                null,
+                Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha },
                 contentScale = ContentScale.FillWidth,
                 colorFilter = if (night) ColorFilter.colorMatrix(InvertMatrix) else null
             )

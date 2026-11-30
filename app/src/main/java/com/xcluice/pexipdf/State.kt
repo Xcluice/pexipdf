@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 
 data class PageItem(val id: Long, val uri: Uri, val name: String, val rotation: Int = 0)
 
+enum class ToastType { INFO, SUCCESS, ERROR }
+
 sealed interface Overlay {
     data object Camera : Overlay
     data object Note : Overlay
@@ -26,26 +28,53 @@ class AppState(val app: Context) {
     var selected by mutableStateOf<Long?>(null)
 
     var toast by mutableStateOf<String?>(null)
+    var toastType by mutableStateOf(ToastType.INFO)
     var overlay by mutableStateOf<Overlay?>(null)
     var tab by mutableIntStateOf(0)
     var result by mutableStateOf<OutFile?>(null)
+    var showAbout by mutableStateOf(false)
 
     var busy by mutableStateOf(false)
     var busyLabel by mutableStateOf("")
     var busyProgress by mutableFloatStateOf(0f)
 
-    var themeMode by mutableIntStateOf(prefs.getInt("theme", 0))
+    // Default to Light (1) so white theme is default; user can switch to Dark (2) or System (0)
+    var themeMode by mutableIntStateOf(prefs.getInt("theme", 1))
     var compressDefault by mutableStateOf(prefs.getBoolean("compress", true))
+    var libraryGrid by mutableStateOf(prefs.getBoolean("lib_grid", false))
     var recents by mutableStateOf(loadRecents())
 
-    fun setTheme(m: Int) { themeMode = m; prefs.edit().putInt("theme", m).apply() }
-    fun setCompress(v: Boolean) { compressDefault = v; prefs.edit().putBoolean("compress", v).apply() }
+    fun setTheme(m: Int) {
+        themeMode = m
+        prefs.edit().putInt("theme", m).apply()
+    }
 
-    fun showToast(m: String) { toast = m }
+    fun setCompress(v: Boolean) {
+        compressDefault = v
+        prefs.edit().putBoolean("compress", v).apply()
+    }
+
+    fun setLibraryGridMode(grid: Boolean) {
+        libraryGrid = grid
+        prefs.edit().putBoolean("lib_grid", grid).apply()
+    }
+
+    fun showToast(m: String, type: ToastType = ToastType.INFO) {
+        toastType = type
+        toast = m
+    }
 
     fun addUris(uris: List<Uri>) {
         for (u in uris) pages.add(PageItem(nextId++, u, Engine.displayName(app, u)))
-        if (uris.isNotEmpty()) showToast("${uris.size} page${if (uris.size > 1) "s" else ""} added")
+        if (uris.isNotEmpty()) {
+            showToast("${uris.size} page${if (uris.size > 1) "s" else ""} added", ToastType.SUCCESS)
+        }
+    }
+
+    fun clearPages() {
+        pages.clear()
+        selected = null
+        showToast("Cleared all pages", ToastType.INFO)
     }
 
     fun update(id: Long, f: (PageItem) -> PageItem) {
