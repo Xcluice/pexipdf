@@ -18,10 +18,6 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import kotlinx.coroutines.suspendCancellableCoroutine
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -29,7 +25,6 @@ import java.io.OutputStream
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
-import kotlin.coroutines.resume
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -351,15 +346,6 @@ object Engine {
         } finally {
             d.close()
         }
-    }
-
-    // ---------- OCR (on-device, bundled model) ----------
-
-    suspend fun ocr(bmp: Bitmap): String = suspendCancellableCoroutine { cont ->
-        val rec = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        rec.process(InputImage.fromBitmap(bmp, 0))
-            .addOnSuccessListener { r -> rec.close(); if (cont.isActive) cont.resume(r.text) }
-            .addOnFailureListener { rec.close(); if (cont.isActive) cont.resume("") }
     }
 
     // ---------- Saving / sharing ----------

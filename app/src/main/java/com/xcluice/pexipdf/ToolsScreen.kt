@@ -67,11 +67,8 @@ private class ToolInfo(val id: ToolId, val title: String, val desc: String, val 
 private val TOOLS = listOf(
     ToolInfo(ToolId.COMPRESS_PDF, "Compress PDF", "Shrink file size", Icons.Outlined.Compress, arrayOf("application/pdf"), false),
     ToolInfo(ToolId.PDF_IMAGES, "PDF to images", "Every page as a picture", Icons.Outlined.Image, arrayOf("application/pdf"), false),
-    ToolInfo(ToolId.PDF_TEXT, "PDF to text", "Read text with OCR", Icons.Outlined.TextSnippet, arrayOf("application/pdf"), false),
     ToolInfo(ToolId.EXTRACT, "Extract pages", "Keep only some pages", Icons.Outlined.ContentCut, arrayOf("application/pdf"), false),
     ToolInfo(ToolId.MERGE, "Merge PDFs", "Join files into one", Icons.Outlined.MergeType, arrayOf("application/pdf"), true),
-    ToolInfo(ToolId.IMG_CONVERT, "Image converter", "JPG, PNG, WEBP, resize", Icons.Outlined.Transform, arrayOf("image/*"), true),
-    ToolInfo(ToolId.IMG_TEXT, "Image to text", "OCR, works offline", Icons.Outlined.TextSnippet, arrayOf("image/*"), false)
 )
 
 @Composable
@@ -173,59 +170,6 @@ fun ToolScreen(st: AppState, id: ToolId, onClose: () -> Unit) {
                         withContext(Dispatchers.Default) { Engine.pdfToImagesZip(ctx, inputs.first(), f, png, prog) }
                         out = OutFile(f, f.name, "application/zip")
                     }
-                    ToolId.PDF_TEXT -> {
-                        val sb = StringBuilder()
-                        withContext(Dispatchers.Default) {
-                            val d = Engine.PdfDoc.open(ctx, inputs.first())
-                            try {
-                                for (i in 0 until d.pageCount) {
-                                    val bmp = d.renderDpi(i, 170)
-                                    sb.append(Engine.ocr(bmp).trim()).append("\n\n")
-                                    bmp.recycle()
-                                    prog((i + 1f) / d.pageCount)
-                                }
-                            } finally { d.close() }
-                        }
-                        text = sb.toString().trim()
-                        val f = File(dir, base + ".txt")
-                        f.writeText(text ?: "")
-                        out = OutFile(f, f.name, "text/plain")
-                    }
-                    ToolId.IMG_TEXT -> {
-                        st.busyLabel = "Reading text…"
-                        val bmp = withContext(Dispatchers.IO) { Engine.decodeBitmap(ctx, inputs.first(), 2400) } ?: throw IllegalStateException("Can't read image")
-                        text = Engine.ocr(bmp).trim().ifBlank { "No text found" }
-                        bmp.recycle()
-                    }
-                    ToolId.IMG_CONVERT -> {
-                        val maxSide = intArrayOf(4096, 1920, 1280, 720)[size]
-                        val ext = arrayOf("jpg", "png", "webp")[fmt]
-                        val files = ArrayList<File>()
-                        withContext(Dispatchers.Default) {
-                            inputs.forEachIndexed { i, u ->
-                                val bmp = Engine.decodeBitmap(ctx, u, maxSide) ?: throw IllegalStateException("Can't read ${names[i]}")
-                                val f = File(dir, Engine.safeName(Engine.baseName(names[i])) + "." + ext)
-                                FileOutputStream(f).use { os ->
-                                    when (fmt) {
-                                        0 -> os.write(Engine.toJpeg(bmp, 90))
-                                        1 -> bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, os)
-                                        else -> @Suppress("DEPRECATION") bmp.compress(android.graphics.Bitmap.CompressFormat.WEBP, 90, os)
-                                    }
-                                }
-                                bmp.recycle()
-                                files.add(f)
-                                prog((i + 1f) / inputs.size)
-                            }
-                        }
-                        out = if (files.size == 1) OutFile(files[0], files[0].name, "image/" + (if (ext == "jpg") "jpeg" else ext))
-                        else {
-                            val z = File(dir, "converted_images.zip")
-                            ZipOutputStream(FileOutputStream(z)).use { zo ->
-                                files.forEach { f -> zo.putNextEntry(ZipEntry(f.name)); f.inputStream().use { it.copyTo(zo) }; zo.closeEntry() }
-                            }
-                            OutFile(z, z.name, "application/zip")
-                        }
-                    }
                 }
                 st.busy = false
             } catch (e: Throwable) {
@@ -260,10 +204,6 @@ fun ToolScreen(st: AppState, id: ToolId, onClose: () -> Unit) {
         when (id) {
             ToolId.COMPRESS_PDF -> Options("Strength", listOf("Light", "Balanced", "Strong"), level) { level = it }
             ToolId.PDF_IMAGES -> Options("Format", listOf("JPG", "PNG"), fmt) { fmt = it }
-            ToolId.IMG_CONVERT -> {
-                Options("Format", listOf("JPG", "PNG", "WEBP"), fmt) { fmt = it }
-                Options("Size", listOf("Original", "1920 px", "1280 px", "720 px"), size) { size = it }
-            }
             ToolId.EXTRACT -> OutlinedTextField(
                 value = range, onValueChange = { range = it }, singleLine = true,
                 label = { Text("Pages, e.g. 1-3, 5") }, modifier = Modifier.fillMaxWidth()

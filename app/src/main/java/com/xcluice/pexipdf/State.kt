@@ -91,4 +91,4 @@ class AppState(val app: Context) {
     }
 }
 
-enum class ToolId { COMPRESS_PDF, PDF_IMAGES, PDF_TEXT, EXTRACT, MERGE, IMG_CONVERT, IMG_TEXT }
+enum class ToolId { COMPRESS_PDF, PDF_IMAGES, EXTRACT, MERGE }
