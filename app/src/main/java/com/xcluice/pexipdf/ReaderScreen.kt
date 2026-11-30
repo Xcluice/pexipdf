@@ -290,7 +290,7 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                 }
 
                 // .pv-dock floating bottom control pill
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = !immersive,
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp),
                     enter = slideInVertically(tween(260, easing = PexiEase)) { it } + fadeIn(tween(220)),
