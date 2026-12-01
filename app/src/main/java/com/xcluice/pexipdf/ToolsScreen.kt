@@ -71,10 +71,10 @@ private class ToolInfo(
 )
 
 private val TOOLS = listOf(
-    ToolInfo(ToolId.COMPRESS_PDF, "Compress PDF", "Light, balanced, or strong offline compression", Icons.Outlined.Compress, arrayOf("application/pdf"), false),
-    ToolInfo(ToolId.MERGE, "Merge PDFs", "Combine multiple PDFs into one", Icons.Outlined.MergeType, arrayOf("application/pdf"), true),
-    ToolInfo(ToolId.EXTRACT, "Extract Pages", "Split ranges like 1-3, 7 into a new PDF", Icons.Outlined.ContentCut, arrayOf("application/pdf"), false),
-    ToolInfo(ToolId.PDF_IMAGES, "PDF → Images", "Export every PDF page as crisp PNG or JPG", Icons.Outlined.Image, arrayOf("application/pdf"), false)
+    ToolInfo(ToolId.COMPRESS_PDF, "Compress PDF", "Light, balanced, or strong offline compression", PxIcons.Shrink, arrayOf("application/pdf"), false),
+    ToolInfo(ToolId.MERGE, "Merge PDFs", "Combine multiple PDFs into one", PxIcons.Layers, arrayOf("application/pdf"), true),
+    ToolInfo(ToolId.EXTRACT, "Extract Pages", "Split ranges like 1-3, 7 into a new PDF", PxIcons.Scissors, arrayOf("application/pdf"), false),
+    ToolInfo(ToolId.PDF_IMAGES, "PDF → Images", "Export every PDF page as crisp PNG or JPG", PxIcons.FileDoc, arrayOf("application/pdf"), false)
 )
 
 @Composable
@@ -93,7 +93,7 @@ fun ToolsScreen(st: AppState) {
                 ToolRow(
                     title = "Compress PDF",
                     sub = "Light, balanced, or strong offline compression",
-                    icon = Icons.Outlined.Compress,
+                    icon = PxIcons.Shrink,
                     dotColor = c.accent
                 ) { st.overlay = Overlay.Tool(ToolId.COMPRESS_PDF) }
                 HorizontalDivider(thickness = 1.dp, color = c.border)
@@ -101,21 +101,21 @@ fun ToolsScreen(st: AppState) {
                     title = "PDF → Images",
                     badge = "ZIP",
                     sub = "Export every PDF page as crisp PNG or JPG",
-                    icon = Icons.Outlined.Image,
+                    icon = PxIcons.FileDoc,
                     dotColor = c.amber
                 ) { st.overlay = Overlay.Tool(ToolId.PDF_IMAGES) }
                 HorizontalDivider(thickness = 1.dp, color = c.border)
                 ToolRow(
                     title = "Merge PDFs",
                     sub = "Join multiple PDF documents into a single file",
-                    icon = Icons.Outlined.MergeType,
+                    icon = PxIcons.Layers,
                     dotColor = c.indigo
                 ) { st.overlay = Overlay.Tool(ToolId.MERGE) }
                 HorizontalDivider(thickness = 1.dp, color = c.border)
                 ToolRow(
                     title = "Extract Pages",
                     sub = "Split ranges like 1-3, 7 into a new PDF",
-                    icon = Icons.Outlined.ContentCut,
+                    icon = PxIcons.Scissors,
                     dotColor = c.green
                 ) { st.overlay = Overlay.Tool(ToolId.EXTRACT) }
             }
@@ -127,14 +127,14 @@ fun ToolsScreen(st: AppState) {
                 ToolRow(
                     title = "Camera Scan",
                     sub = "Capture full-resolution pages with CameraX",
-                    icon = Icons.Outlined.PhotoCamera,
+                    icon = PxIcons.Camera,
                     dotColor = c.green
                 ) { st.overlay = Overlay.Camera }
                 HorizontalDivider(thickness = 1.dp, color = c.border)
                 ToolRow(
                     title = "Rich Note",
                     sub = "Write notes and export clean vector PDF",
-                    icon = Icons.Outlined.Description,
+                    icon = PxIcons.Pencil,
                     dotColor = c.amber
                 ) { st.overlay = Overlay.Note }
             }
@@ -302,7 +302,7 @@ fun ToolScreen(st: AppState, id: ToolId, onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTap(Icons.Outlined.Close, onClose)
+            IconTap(PxIcons.Close, onClose)
             ScreenTitle(info.title, info.desc)
         }
 
@@ -320,7 +320,7 @@ fun ToolScreen(st: AppState, id: ToolId, onClose: () -> Unit) {
                     if (inputs.isEmpty()) "Choose file" else "Change",
                     { picker.launch(info.mime) },
                     Modifier.fillMaxWidth(),
-                    Icons.Outlined.Folder,
+                    PxIcons.Folder,
                     primary = inputs.isEmpty()
                 )
             }
@@ -383,7 +383,7 @@ fun ToolScreen(st: AppState, id: ToolId, onClose: () -> Unit) {
                             "Read",
                             { st.openReader(Uri.fromFile(o.file), o.name) },
                             Modifier.fillMaxWidth(),
-                            Icons.Outlined.PictureAsPdf,
+                            PxIcons.FileDoc,
                             primary = false
                         )
                     }

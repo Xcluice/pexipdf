@@ -204,7 +204,7 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                         )
                     }
                     IconTap(
-                        icon = if (readTheme == 2) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                        icon = if (readTheme == 2) PxIcons.Sun else PxIcons.Moon,
                         onClick = {
                             readTheme = (readTheme + 1) % 3
                             val lbl = listOf("Original theme", "Sepia theme", "Dark reading")[readTheme]
@@ -212,7 +212,7 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                         },
                         size = 34.dp
                     )
-                    IconTap(Icons.Outlined.Close, onClose, size = 34.dp)
+                    IconTap(PxIcons.Close, onClose, size = 34.dp)
                 }
                 HorizontalDivider(thickness = 1.dp, color = c.border)
             }
@@ -238,7 +238,7 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                                 Modifier.size(48.dp).clip(CircleShape).background(c.accentSoft),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Outlined.Lock, null, tint = c.accent, modifier = Modifier.size(24.dp))
+                                Icon(PxIcons.Lock, null, tint = c.accent, modifier = Modifier.size(24.dp))
                             }
                             Text("Can't open PDF", color = c.text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                             Text(error!!, color = c.muted, fontSize = 13.sp, textAlign = TextAlign.Center)
@@ -306,14 +306,14 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        DockBtn(Icons.Outlined.ChevronLeft) {
+                        DockBtn(PxIcons.ChevLeft) {
                             if (currentPage > 0) scope.launch { listState.animateScrollToItem(currentPage - 1) }
                         }
-                        DockBtn(Icons.Outlined.ChevronRight) {
+                        DockBtn(PxIcons.ChevRight) {
                             if (currentPage < d.pageCount - 1) scope.launch { listState.animateScrollToItem(currentPage + 1) }
                         }
                         DockSep()
-                        DockBtn(Icons.Outlined.Remove) {
+                        DockBtn(PxIcons.Minus) {
                             scale = (scale - 0.25f).coerceIn(1f, 4f)
                             if (scale == 1f) offX = 0f
                         }
@@ -330,11 +330,11 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        DockBtn(Icons.Outlined.Add) {
+                        DockBtn(PxIcons.Plus) {
                             scale = (scale + 0.25f).coerceIn(1f, 4f)
                         }
                         DockSep()
-                        DockBtn(Icons.Outlined.RotateRight) {
+                        DockBtn(PxIcons.RotateCw) {
                             pageRot = (pageRot + 90) % 360
                         }
                     }

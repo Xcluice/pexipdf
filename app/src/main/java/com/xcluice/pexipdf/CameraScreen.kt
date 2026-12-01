@@ -142,10 +142,10 @@ fun CameraScreen(st: AppState, onClose: () -> Unit) {
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = flash.value }.background(Color.White))
 
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            IconTap(Icons.Outlined.Close, onClose, tint = Color.White, bg = Color.Black.copy(alpha = 0.45f))
+            IconTap(PxIcons.Close, onClose, tint = Color.White, bg = Color.Black.copy(alpha = 0.45f))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IconTap(if (torch) Icons.Outlined.FlashOn else Icons.Outlined.FlashOff, { torch = !torch }, tint = Color.White, bg = Color.Black.copy(alpha = 0.45f))
-                IconTap(Icons.Outlined.FlipCameraAndroid, {
+                IconTap(if (torch) PxIcons.Sun else PxIcons.Moon, { torch = !torch }, tint = Color.White, bg = Color.Black.copy(alpha = 0.45f))
+                IconTap(PxIcons.Refresh, {
                     lens = if (lens == CameraSelector.LENS_FACING_BACK) CameraSelector.LENS_FACING_FRONT else CameraSelector.LENS_FACING_BACK
                 }, tint = Color.White, bg = Color.Black.copy(alpha = 0.45f))
             }
@@ -181,7 +181,7 @@ fun CameraScreen(st: AppState, onClose: () -> Unit) {
             Box(
                 Modifier.size(56.dp).clip(CircleShape).background(Color.White).tap(onClick = onClose),
                 contentAlignment = Alignment.Center
-            ) { Icon(Icons.Outlined.Check, null, tint = Color.Black, modifier = Modifier.size(26.dp)) }
+            ) { Icon(PxIcons.Check, null, tint = Color.Black, modifier = Modifier.size(26.dp)) }
         }
     }
 }

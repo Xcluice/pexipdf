@@ -177,7 +177,7 @@ fun PexiTopBar(st: AppState, dark: Boolean) {
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Outlined.PictureAsPdf,
+                    PxIcons.FileDoc,
                     contentDescription = "PexiPDF",
                     tint = Color.White,
                     modifier = Modifier.size(20.dp)
@@ -194,7 +194,7 @@ fun PexiTopBar(st: AppState, dark: Boolean) {
                             withStyle(SpanStyle(color = c.text, fontWeight = FontWeight.SemiBold)) { append("Pexi") }
                             withStyle(SpanStyle(color = c.accent, fontWeight = FontWeight.SemiBold)) { append("PDF") }
                         },
-                        fontFamily = FontFamily.Serif,
+                        fontFamily = FrauncesFamily,
                         fontSize = 20.sp,
                         letterSpacing = (-0.4).sp,
                         maxLines = 1
@@ -249,13 +249,13 @@ fun PexiTopBar(st: AppState, dark: Boolean) {
                     }
                 }
                 IconTap(
-                    icon = if (dark) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
+                    icon = if (dark) PxIcons.Sun else PxIcons.Moon,
                     onClick = { st.setTheme(if (dark) 1 else 2) },
                     size = 36.dp,
                     bg = c.surface
                 )
                 IconTap(
-                    icon = Icons.Outlined.Info,
+                    icon = PxIcons.Info,
                     onClick = { st.showAbout = true },
                     size = 36.dp,
                     bg = c.surface
@@ -295,7 +295,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                         .background(Color(0xFFC81E1E)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.PictureAsPdf, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                    Icon(PxIcons.FileDoc, null, tint = Color.White, modifier = Modifier.size(24.dp))
                 }
                 Column {
                     Text(
@@ -303,7 +303,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                             withStyle(SpanStyle(color = c.text, fontWeight = FontWeight.SemiBold)) { append("Pexi") }
                             withStyle(SpanStyle(color = c.accent, fontWeight = FontWeight.SemiBold)) { append("PDF") }
                         },
-                        fontFamily = FontFamily.Serif,
+                        fontFamily = FrauncesFamily,
                         fontSize = 20.sp
                     )
                     Box(
@@ -474,9 +474,9 @@ fun ToastHost(st: AppState) {
                 ToastType.INFO -> c.onInk
             }
             val icon = when (type) {
-                ToastType.SUCCESS -> Icons.Outlined.Check
-                ToastType.ERROR -> Icons.Outlined.ErrorOutline
-                ToastType.INFO -> Icons.Outlined.Info
+                ToastType.SUCCESS -> PxIcons.Check
+                ToastType.ERROR -> PxIcons.Alert
+                ToastType.INFO -> PxIcons.Info
             }
             Row(
                 Modifier
@@ -614,7 +614,7 @@ fun ResultDialog(st: AppState, out: OutFile, onOpen: (() -> Unit)?, onDismiss: (
                     Modifier.size(44.dp).clip(CircleShape).background(c.green.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Outlined.Check, null, tint = c.green, modifier = Modifier.size(24.dp))
+                    Icon(PxIcons.Check, null, tint = c.green, modifier = Modifier.size(24.dp))
                 }
                 Column(Modifier.weight(1f)) {
                     Text("PDF Ready", color = c.text, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -638,18 +638,18 @@ fun ResultDialog(st: AppState, out: OutFile, onOpen: (() -> Unit)?, onDismiss: (
                         )
                     },
                     Modifier.weight(1f),
-                    Icons.Outlined.Download
+                    PxIcons.Download
                 )
                 PxButton(
                     "Share",
                     { Engine.share(ctx, out.file, out.mime) },
                     Modifier.weight(1f),
-                    Icons.Outlined.Share,
+                    PxIcons.Share,
                     primary = false
                 )
             }
             if (onOpen != null) {
-                PxButton("Read", onOpen, Modifier.fillMaxWidth(), Icons.Outlined.PictureAsPdf, primary = false)
+                PxButton("Read", onOpen, Modifier.fillMaxWidth(), PxIcons.FileDoc, primary = false)
             }
             PxButton("Done", onDismiss, Modifier.fillMaxWidth(), primary = false)
         }

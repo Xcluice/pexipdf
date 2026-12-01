@@ -166,7 +166,7 @@ fun HomeScreen(st: AppState) {
                                 .border(1.dp, Color(0x57808080), RoundedCornerShape(15.dp)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Outlined.PhotoLibrary, null, tint = c.onInk, modifier = Modifier.size(24.dp))
+                            Icon(PxIcons.Upload, null, tint = c.onInk, modifier = Modifier.size(24.dp))
                         }
                         Box(
                             Modifier
@@ -203,14 +203,14 @@ fun HomeScreen(st: AppState) {
                         QuickActionTile(
                             title = "Camera Scan",
                             sub = "Capture pages fast",
-                            icon = Icons.Outlined.PhotoCamera,
+                            icon = PxIcons.Camera,
                             dotColor = c.green,
                             modifier = Modifier.weight(1f)
                         ) { st.overlay = Overlay.Camera }
                         QuickActionTile(
                             title = "Rich Note",
                             sub = "Write & export PDF",
-                            icon = Icons.Outlined.Description,
+                            icon = PxIcons.Pencil,
                             dotColor = c.amber,
                             modifier = Modifier.weight(1f)
                         ) { st.overlay = Overlay.Note }
@@ -219,14 +219,14 @@ fun HomeScreen(st: AppState) {
                         QuickActionTile(
                             title = "Compress PDF",
                             sub = "Shrink file size fast",
-                            icon = Icons.Outlined.Compress,
+                            icon = PxIcons.Shrink,
                             dotColor = c.accent,
                             modifier = Modifier.weight(1f)
                         ) { st.overlay = Overlay.Tool(ToolId.COMPRESS_PDF) }
                         QuickActionTile(
                             title = "Merge PDFs",
                             sub = "Combine multiple files",
-                            icon = Icons.Outlined.MergeType,
+                            icon = PxIcons.Layers,
                             dotColor = c.indigo,
                             modifier = Modifier.weight(1f)
                         ) { st.overlay = Overlay.Tool(ToolId.MERGE) }
@@ -258,7 +258,7 @@ fun HomeScreen(st: AppState) {
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Icon(Icons.Outlined.Add, null, tint = c.onInk, modifier = Modifier.size(15.dp))
+                                Icon(PxIcons.Plus, null, tint = c.onInk, modifier = Modifier.size(15.dp))
                                 Text("Add", color = c.onInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
@@ -276,15 +276,15 @@ fun HomeScreen(st: AppState) {
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 val sel = st.selected
-                                IconTap(Icons.Filled.KeyboardArrowLeft, { sel?.let { st.move(it, -1) } }, size = 38.dp)
-                                IconTap(Icons.Filled.KeyboardArrowRight, { sel?.let { st.move(it, 1) } }, size = 38.dp)
+                                IconTap(PxIcons.ChevLeft, { sel?.let { st.move(it, -1) } }, size = 38.dp)
+                                IconTap(PxIcons.ChevRight, { sel?.let { st.move(it, 1) } }, size = 38.dp)
                                 IconTap(
-                                    Icons.Outlined.RotateRight,
+                                    PxIcons.RotateCw,
                                     { sel?.let { id -> st.update(id) { it.copy(rotation = (it.rotation + 90) % 360) } } },
                                     size = 38.dp
                                 )
                                 IconTap(
-                                    Icons.Outlined.Delete,
+                                    PxIcons.Trash,
                                     { sel?.let { st.remove(it) } },
                                     tint = c.accent,
                                     size = 38.dp
@@ -324,7 +324,7 @@ fun HomeScreen(st: AppState) {
                     showCreate = true
                 },
                 modifier = Modifier.fillMaxWidth(),
-                icon = Icons.Outlined.PictureAsPdf,
+                icon = PxIcons.FileDoc,
                 accent = true
             )
         }

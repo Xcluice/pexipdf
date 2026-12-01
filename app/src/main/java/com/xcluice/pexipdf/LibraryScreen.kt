@@ -280,12 +280,12 @@ fun LibraryScreen(st: AppState) {
                         Text(SORT_LABELS[sortMode], color = c.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                     IconTap(
-                        icon = if (st.libraryGrid) Icons.Outlined.ViewList else Icons.Outlined.GridView,
+                        icon = if (st.libraryGrid) PxIcons.List else PxIcons.Grid,
                         onClick = { st.setLibraryGridMode(!st.libraryGrid) },
                         size = 34.dp
                     )
                     IconTap(
-                        icon = Icons.Outlined.Refresh,
+                        icon = PxIcons.Refresh,
                         onClick = { refresh++; st.showToast("Refreshed PDF list", ToastType.INFO) },
                         size = 34.dp
                     )
@@ -305,7 +305,7 @@ fun LibraryScreen(st: AppState) {
                     .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Outlined.Search, null, tint = c.muted, modifier = Modifier.size(17.dp))
+                Icon(PxIcons.Search, null, tint = c.muted, modifier = Modifier.size(17.dp))
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) {
@@ -322,7 +322,7 @@ fun LibraryScreen(st: AppState) {
                 }
                 if (query.isNotEmpty()) {
                     Icon(
-                        Icons.Outlined.Close,
+                        PxIcons.Close,
                         null,
                         tint = c.muted,
                         modifier = Modifier.size(17.dp).tap { query = "" }
@@ -339,7 +339,7 @@ fun LibraryScreen(st: AppState) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Icon(Icons.Outlined.PictureAsPdf, null, tint = c.muted, modifier = Modifier.size(30.dp))
+                        Icon(PxIcons.FileDoc, null, tint = c.muted, modifier = Modifier.size(30.dp))
                         Text(
                             if (query.isNotEmpty()) "No PDFs match \"$query\"" else "No PDFs found on device yet",
                             color = c.muted,
@@ -392,7 +392,7 @@ private fun PdfListRow(uri: Uri, name: String, meta: String, size: Long?, onClic
             if (t != null) {
                 Image(t.bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             } else {
-                Icon(Icons.Outlined.PictureAsPdf, null, tint = c.accent, modifier = Modifier.size(20.dp))
+                Icon(PxIcons.FileDoc, null, tint = c.accent, modifier = Modifier.size(20.dp))
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -413,7 +413,7 @@ private fun PdfListRow(uri: Uri, name: String, meta: String, size: Long?, onClic
             ).joinToString(" · ")
             Text(sub, color = c.muted, fontSize = 11.5.sp, maxLines = 1)
         }
-        Icon(Icons.Outlined.ChevronRight, null, tint = c.muted, modifier = Modifier.size(20.dp))
+        Icon(PxIcons.ChevRight, null, tint = c.muted, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -456,7 +456,7 @@ private fun PdfGridCard(p: DevicePdf, onClick: () -> Unit) {
                     Text("${t.pageCount}p", color = c.onInk, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
-                Icon(Icons.Outlined.PictureAsPdf, null, tint = c.accent, modifier = Modifier.size(28.dp))
+                Icon(PxIcons.FileDoc, null, tint = c.accent, modifier = Modifier.size(28.dp))
             }
         }
         Column {

@@ -255,10 +255,10 @@ private fun SplashMark() {
 private data class NavTab(val label: String, val icon: ImageVector)
 
 private val NAV_TABS = listOf(
-    NavTab("Home", Icons.Outlined.Home),
-    NavTab("Viewer", Icons.Outlined.PictureAsPdf),
-    NavTab("Tools", Icons.Outlined.GridView),
-    NavTab("Settings", Icons.Outlined.Settings)
+    NavTab("Home", PxIcons.Home),
+    NavTab("Viewer", PxIcons.Eye),
+    NavTab("Tools", PxIcons.NavGrid),
+    NavTab("Settings", PxIcons.Settings)
 )
 
 /** Exact index.html Floating Glass Bottom Bar with sliding crimson pill & active icon lift. */

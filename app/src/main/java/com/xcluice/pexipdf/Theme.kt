@@ -13,6 +13,36 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Typography
+
+val InterFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semibold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold)
+)
+val FrauncesFamily = FontFamily(
+    Font(R.font.fraunces_medium, FontWeight.Medium),
+    Font(R.font.fraunces_semibold, FontWeight.SemiBold),
+    Font(R.font.fraunces_semibold, FontWeight.Bold)
+)
+
+private fun interTypography(): Typography {
+    val t = Typography()
+    fun TextStyle.i() = copy(fontFamily = InterFamily)
+    return t.copy(
+        displayLarge = t.displayLarge.i(), displayMedium = t.displayMedium.i(), displaySmall = t.displaySmall.i(),
+        headlineLarge = t.headlineLarge.i(), headlineMedium = t.headlineMedium.i(), headlineSmall = t.headlineSmall.i(),
+        titleLarge = t.titleLarge.i(), titleMedium = t.titleMedium.i(), titleSmall = t.titleSmall.i(),
+        bodyLarge = t.bodyLarge.i(), bodyMedium = t.bodyMedium.i(), bodySmall = t.bodySmall.i(),
+        labelLarge = t.labelLarge.i(), labelMedium = t.labelMedium.i(), labelSmall = t.labelSmall.i()
+    )
+}
 
 val PexiEase = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
@@ -120,6 +150,10 @@ fun PexiTheme(mode: Int, content: @Composable (Boolean) -> Unit) {
         )
     }
     CompositionLocalProvider(LocalPx provides px, LocalRippleConfiguration provides null) {
-        MaterialTheme(colorScheme = scheme) { content(dark) }
+        MaterialTheme(colorScheme = scheme, typography = interTypography()) {
+            CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.merge(TextStyle(fontFamily = InterFamily))) {
+                content(dark)
+            }
+        }
     }
 }

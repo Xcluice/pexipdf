@@ -43,7 +43,7 @@ fun NoteScreen(st: AppState, onClose: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconTap(Icons.Outlined.Close, onClose)
+            IconTap(PxIcons.Close, onClose)
             ScreenTitle("Text note")
         }
         OutlinedTextField(value = title, onValueChange = { title = it }, singleLine = true, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
@@ -72,6 +72,6 @@ fun NoteScreen(st: AppState, onClose: () -> Unit) {
                     st.showToast("Couldn't create PDF")
                 }
             }
-        }, Modifier.fillMaxWidth(), Icons.Outlined.PictureAsPdf)
+        }, Modifier.fillMaxWidth(), PxIcons.FileDoc)
     }
 }

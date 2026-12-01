@@ -107,7 +107,7 @@ fun SettingsScreen(st: AppState, dark: Boolean) {
                 SettingsRow(
                     title = "Check for Updates",
                     sub = "Installed version v${BuildConfig.VERSION_NAME}",
-                    icon = Icons.Outlined.SystemUpdate,
+                    icon = PxIcons.Download,
                     dotColor = c.green
                 ) {
                     scope.launch {
@@ -123,7 +123,7 @@ fun SettingsScreen(st: AppState, dark: Boolean) {
                 SettingsRow(
                     title = "About PexiPDF",
                     sub = "100% offline native PDF studio by Xcluice",
-                    icon = Icons.Outlined.Info,
+                    icon = PxIcons.Info,
                     dotColor = c.accent
                 ) {
                     st.showAbout = true
