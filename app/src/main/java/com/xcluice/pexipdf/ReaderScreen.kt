@@ -290,9 +290,10 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                 }
 
                 // .pv-dock floating bottom control pill
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = !immersive,
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 14.dp),
+                    modifier = Modifier.navigationBarsPadding().padding(bottom = 14.dp),
                     enter = slideInVertically(tween(260, easing = PexiEase)) { it } + fadeIn(tween(220)),
                     exit = slideOutVertically(tween(220, easing = PexiEase)) { it } + fadeOut(tween(180))
                 ) {
@@ -338,6 +339,7 @@ fun ReaderScreen(st: AppState, uri: Uri, name: String, onClose: () -> Unit) {
                             pageRot = (pageRot + 90) % 360
                         }
                     }
+                }
                 }
             }
         }
